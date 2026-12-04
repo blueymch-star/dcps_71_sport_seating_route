@@ -338,74 +338,108 @@
     </div>
   </div>
 
-  <!-- 底部中央：班級進場走位模擬控制列 -->
+  <!-- 底部中央：班級進場／退場走位模擬控制列（支援手機版迷你收合） -->
   <div
     id="march-dock"
-    class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1.5rem)] max-w-[660px] bg-slate-900/92 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl p-3 transition-all duration-300"
+    class="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1rem)] max-w-[660px] bg-slate-900/92 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl p-2.5 sm:p-3 transition-all duration-300"
   >
-    <!-- 頂部模式切換（進場模擬／退場模擬）與進階切換列 -->
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="inline-flex rounded-xl bg-slate-800/90 border border-white/15 p-0.5 shrink-0">
-          <button id="btn-mode-march" type="button" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-violet-600 text-white shadow transition">進場模擬</button>
-          <button id="btn-mode-exit" type="button" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition">退場模擬</button>
-        </div>
-        <span id="march-status-text" class="text-xs font-semibold text-slate-100 truncate">待命：6年級左下跑道待命、5年級以下綜合球場排隊｜全校統一由體能區中間切入草皮</span>
+    <!-- 頂部列：模式切換 ＋ 迷你狀態/播放（收合時顯示） ＋ 收合鈕 -->
+    <div class="flex items-center justify-between gap-2">
+      <div class="inline-flex rounded-xl bg-slate-800/90 border border-white/15 p-0.5 shrink-0">
+        <button id="btn-mode-march" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-violet-600 text-white shadow transition whitespace-nowrap">進場模擬</button>
+        <button id="btn-mode-exit" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition whitespace-nowrap">退場模擬</button>
       </div>
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="btn-march-follow" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 transition" title="自動跟隨目前進場年級">鏡頭跟隨</button>
-        <button id="btn-march-routes" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-600/30 hover:bg-sky-600/50 border border-sky-400/40 text-sky-200 transition" title="顯示或隱藏地面動線箭頭">動線箭頭</button>
-        <button id="btn-march-visible" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 transition" title="顯示或隱藏進場隊伍">隱藏隊伍</button>
-      </div>
-    </div>
 
-    <!-- 主播放控制 + 時間軸 + 倍速 -->
-    <div class="flex items-center gap-2 mb-2">
+      <!-- 迷你收合列專用快捷播放與時間（收合時才顯示） -->
+      <div id="march-mini-controls" class="hidden flex-1 items-center justify-end gap-1.5 min-w-0">
+        <button
+          id="btn-march-play-mini"
+          type="button"
+          class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold flex items-center gap-1 active:scale-95 transition shrink-0 whitespace-nowrap"
+        >
+          <span id="march-play-icon-mini">▶</span>
+          <span id="march-play-label-mini">開始</span>
+        </button>
+        <span id="march-time-label-mini" class="text-[11px] font-mono text-slate-300 shrink-0">00:00</span>
+      </div>
+
+      <!-- 桌面版右側狀態摘要（展開時顯示於 sm 以上） -->
+      <span id="march-status-text-desktop" class="hidden sm:block flex-1 text-xs font-medium text-slate-200 truncate px-1"></span>
+
+      <!-- 收合／展開切換按鈕 -->
       <button
-        id="btn-march-play"
+        id="btn-march-collapse"
         type="button"
-        class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg active:scale-95 transition shrink-0"
+        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 active:scale-95 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
+        title="收合或展開進退場面板"
       >
-        <span id="march-play-icon">▶</span>
-        <span id="march-play-label">開始進場</span>
+        <span id="march-collapse-text">收合</span>
+        <span id="march-collapse-icon" class="text-[10px] leading-none">▾</span>
       </button>
-      <button
-        id="btn-march-reset"
-        type="button"
-        class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-semibold active:scale-95 transition shrink-0"
-        title="重置回起點"
-      >重播</button>
-
-      <div class="flex-1 flex items-center gap-2 min-w-[100px]">
-        <input
-          id="march-scrubber"
-          type="range"
-          min="0"
-          max="1000"
-          step="1"
-          value="0"
-          class="w-full h-1.5 bg-slate-700 rounded-lg accent-violet-400 cursor-pointer"
-          aria-label="進場時間軸"
-        />
-        <span id="march-time-label" class="text-[11px] font-mono text-slate-300 w-16 text-right shrink-0">00:00</span>
-      </div>
-
-      <select
-        id="march-speed"
-        aria-label="播放倍速"
-        class="bg-slate-800 border border-white/15 rounded-lg px-2 py-1 text-[11px] font-mono font-bold text-amber-300 focus:outline-none focus:border-violet-400 cursor-pointer shrink-0"
-      >
-        <option value="0.5">0.5x</option>
-        <option value="1" selected>1.0x</option>
-        <option value="1.5">1.5x</option>
-        <option value="2">2.0x</option>
-        <option value="3">3.0x</option>
-        <option value="4">4.0x</option>
-      </select>
     </div>
 
-    <!-- 各年級快捷跳轉列（6年級 → 幼兒園） -->
-    <div id="march-grade-jumps" class="flex flex-wrap items-center justify-between gap-1"></div>
+    <!-- 可收合主體區 -->
+    <div id="march-dock-body" class="mt-2 space-y-2">
+      <!-- 狀態訊息列（手機版獨立一行顯示完整文字，不截斷） -->
+      <div class="sm:hidden px-2.5 py-1.5 rounded-xl bg-slate-800/70 border border-white/10">
+        <p id="march-status-text" class="text-[11px] leading-snug font-medium text-slate-200">待命：6年級左下跑道待命、5年級以下綜合球場排隊｜全校統一由體能區中間切入草皮</p>
+      </div>
+
+      <!-- 主播放控制 + 時間軸 + 倍速 -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button
+          id="btn-march-play"
+          type="button"
+          class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold flex items-center gap-1 shadow-lg active:scale-95 transition shrink-0 whitespace-nowrap"
+        >
+          <span id="march-play-icon">▶</span>
+          <span id="march-play-label">開始進場</span>
+        </button>
+        <button
+          id="btn-march-reset"
+          type="button"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-semibold active:scale-95 transition shrink-0 whitespace-nowrap"
+          title="重置回起點"
+        >重播</button>
+
+        <div class="flex-1 flex items-center gap-1.5 min-w-[70px]">
+          <input
+            id="march-scrubber"
+            type="range"
+            min="0"
+            max="1000"
+            step="1"
+            value="0"
+            class="w-full h-1.5 bg-slate-700 rounded-lg accent-violet-400 cursor-pointer"
+            aria-label="進場時間軸"
+          />
+          <span id="march-time-label" class="text-[11px] font-mono text-slate-300 w-10 text-right shrink-0">00:00</span>
+        </div>
+
+        <select
+          id="march-speed"
+          aria-label="播放倍速"
+          class="bg-slate-800 border border-white/15 rounded-lg px-1.5 py-1 text-[11px] font-mono font-bold text-amber-300 focus:outline-none focus:border-violet-400 cursor-pointer shrink-0"
+        >
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2.0x</option>
+          <option value="3">3.0x</option>
+          <option value="4">4.0x</option>
+        </select>
+      </div>
+
+      <!-- 各年級快捷跳轉列（手機版整齊 4×2 格線、桌面版 8 欄，不換行不拉長） -->
+      <div id="march-grade-jumps" class="grid grid-cols-4 sm:grid-cols-8 gap-1"></div>
+
+      <!-- 進階視角與圖層切換列（三等分整齊排列） -->
+      <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+        <button id="btn-march-follow" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 transition whitespace-nowrap" title="自動跟隨目前進場年級">鏡頭跟隨</button>
+        <button id="btn-march-routes" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-sky-600/30 hover:bg-sky-600/50 border border-sky-400/40 text-sky-200 transition whitespace-nowrap" title="顯示或隱藏地面動線箭頭">動線箭頭</button>
+        <button id="btn-march-visible" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 transition whitespace-nowrap" title="顯示或隱藏隊伍">隱藏隊伍</button>
+      </div>
+    </div>
   </div>
 
   <!-- Toast 提示訊息 -->
@@ -578,6 +612,7 @@
     let marchVisible = true;
     let marchRoutesVisible = true;
     let marchDockVisible = true;
+    let marchDockCollapsed = false;
     let marchUnits = [];             // 33 班進場 3D 物件與路徑資料
     let marchRootGroup = null;       // 進場隊伍總群組
     let marchRouteGroup = null;      // 地面進場動線導引箭頭群組
@@ -1795,7 +1830,7 @@
         marchFollowCam = false;
         const followBtn = document.getElementById('btn-march-follow');
         if (followBtn) {
-          followBtn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 transition';
+          followBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 transition whitespace-nowrap';
           followBtn.textContent = '鏡頭跟隨';
         }
         flyCameraTo(new THREE.Vector3(0, 0, 2), new THREE.Vector3(0, 52, 72));
@@ -1804,7 +1839,7 @@
         marchFollowCam = false;
         const followBtn = document.getElementById('btn-march-follow');
         if (followBtn) {
-          followBtn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 transition';
+          followBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 transition whitespace-nowrap';
           followBtn.textContent = '鏡頭跟隨';
         }
         flyCameraTo(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 114, 1.0));
@@ -3016,18 +3051,29 @@
 
       const mm = Math.floor(exitTime / 60);
       const ss = Math.floor(exitTime % 60);
+      const timeStr = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
       const timeLabel = document.getElementById('march-time-label');
-      if (timeLabel) timeLabel.textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+      if (timeLabel) timeLabel.textContent = timeStr;
+      const miniTime = document.getElementById('march-time-label-mini');
+      if (miniTime) miniTime.textContent = timeStr;
 
+      let statusMsg = '';
+      if (exitTime <= 0.05) {
+        statusMsg = '退場待命：國小 30 班退場（高年級六戊起接龍・五甲乙與中/二年級向後轉・一年級一甲起接龍）';
+      } else if (seatedClasses >= totalExitingClasses) {
+        statusMsg = '✅ 國小 30 班（720 人）已順利退場返回休息區就座（幼兒園已於進場後直接就座）！';
+      } else {
+        statusMsg = `退場進行中：${movingClasses} 班移動中，已有 ${seatedClasses} / ${totalExitingClasses} 班返回休息區就座`;
+      }
       const statusEl = document.getElementById('march-status-text');
-      if (statusEl) {
-        if (exitTime <= 0.05) {
-          statusEl.textContent = '退場待命：國小 30 班退場（高年級六戊起接龍・五甲乙與中/二年級向後轉・一年級一甲起接龍）';
-        } else if (seatedClasses >= totalExitingClasses) {
-          statusEl.textContent = '✅ 國小 30 班（720 人）已順利退場返回休息區就座（幼兒園已於進場後直接就座）！';
-        } else {
-          statusEl.textContent = `退場進行中：${movingClasses} 班移動中，已有 ${seatedClasses} / ${totalExitingClasses} 班返回休息區就座`;
-        }
+      if (statusEl) statusEl.textContent = statusMsg;
+      const statusDeskEl = document.getElementById('march-status-text-desktop');
+      if (statusDeskEl) statusDeskEl.textContent = statusMsg;
+
+      // 退場鏡頭跟隨：固定由遠端無遮擋高空俯瞰全場四面退場，絕不被體育館擋住
+      if (marchFollowCam && !cameraAnim && !isDraggingClass) {
+        controls.target.lerp(new THREE.Vector3(0, 0, 4), 0.05);
+        camera.position.lerp(new THREE.Vector3(0, 56, -34), 0.035);
       }
 
       updateGradeJumpButtonsHighlight();
@@ -3285,32 +3331,39 @@
 
       const mm = Math.floor(marchTime / 60);
       const ss = Math.floor(marchTime % 60);
+      const timeStr = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
       const timeLabel = document.getElementById('march-time-label');
-      if (timeLabel) timeLabel.textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+      if (timeLabel) timeLabel.textContent = timeStr;
+      const miniTime = document.getElementById('march-time-label-mini');
+      if (miniTime) miniTime.textContent = timeStr;
 
-      const statusEl = document.getElementById('march-status-text');
-      if (statusEl) {
-        if (marchTime <= 0.05) {
-          statusEl.textContent = '待命：6年級左下跑道待命、5年級以下綜合球場排隊｜全校統一由體能區中間切入草皮';
-        } else if (positionedGrades === MARCH_GRADE_ORDER.length) {
-          statusEl.textContent = '✅ 國小 30 班草皮定位完成（六戊+14.5m～一甲-14.5m），幼兒園 3 班已直接回休息區就座！';
-        } else if (salutingGrade !== null) {
-          statusEl.textContent = `目前動態：${GRADE_CONFIG[salutingGrade].label} 隊伍原地向右轉面向司令台致敬（已定位 ${positionedGrades}/7 年級）`;
-        } else {
-          const curIdx = Math.min(MARCH_GRADE_ORDER.length - 1, Math.floor(marchTime / MARCH_STAGGER));
-          const curGrade = MARCH_GRADE_ORDER[curIdx];
-          statusEl.textContent = `進行中：${GRADE_CONFIG[curGrade].label} 接續進場中（草皮已定位 ${positionedGrades}/7 年級）`;
-        }
+      let statusMsg = '';
+      if (marchTime <= 0.05) {
+        statusMsg = '待命：6年級左下跑道待命、5年級以下綜合球場排隊｜全校統一由體能區中間切入草皮';
+      } else if (positionedGrades === MARCH_GRADE_ORDER.length) {
+        statusMsg = '✅ 國小 30 班草皮定位完成（六戊+14.5m～一甲-14.5m），幼兒園 3 班已直接回休息區就座！';
+      } else if (salutingGrade !== null) {
+        statusMsg = `目前動態：${GRADE_CONFIG[salutingGrade].label} 隊伍原地向右轉面向司令台致敬（已定位 ${positionedGrades}/7 年級）`;
+      } else {
+        const curIdx = Math.min(MARCH_GRADE_ORDER.length - 1, Math.floor(marchTime / MARCH_STAGGER));
+        const curGrade = MARCH_GRADE_ORDER[curIdx];
+        statusMsg = `進行中：${GRADE_CONFIG[curGrade].label} 接續進場中（已定位 ${positionedGrades}/7 年級）`;
       }
+      const statusEl = document.getElementById('march-status-text');
+      if (statusEl) statusEl.textContent = statusMsg;
+      const statusDeskEl = document.getElementById('march-status-text-desktop');
+      if (statusDeskEl) statusDeskEl.textContent = statusMsg;
 
       // 高亮目前進行中的年級快捷按鈕
       updateGradeJumpButtonsHighlight();
 
-      // 鏡頭跟隨模式（平滑追隨目前進場中的年級）
+      // 鏡頭跟隨模式：改從遠端無高樓側 (-Z) 俯視跟隨面向司令台 (+Z)，完全避開近端紅磚體育館與兩側校舍遮擋！
       if (marchFollowCam && activeFocusPos && !cameraAnim && !isDraggingClass) {
         controls.target.lerp(activeFocusPos, 0.06);
-        const desiredCam = activeFocusPos.clone().add(new THREE.Vector3(0, 26, 30));
-        camera.position.lerp(desiredCam, 0.035);
+        const camX = Math.max(-18, Math.min(18, activeFocusPos.x * 0.65));
+        const camZ = Math.max(-36, Math.min(18, activeFocusPos.z - 26));
+        const desiredCam = new THREE.Vector3(camX, 28, camZ);
+        camera.position.lerp(desiredCam, 0.04);
       }
     }
 
@@ -3324,7 +3377,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.grade = String(grade);
-        btn.className = 'flex-1 min-w-[54px] py-1 px-1.5 rounded-lg text-[11px] font-bold border border-white/15 bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition flex items-center justify-center gap-1';
+        btn.className = 'w-full py-1.5 px-1 rounded-xl text-[11px] font-bold border border-white/15 bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition flex items-center justify-center gap-1 whitespace-nowrap';
         btn.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:${gInfo.color}"></span><span>${grade === 0 ? '幼兒園' : `${grade}年級`}</span>`;
         if (simMode === 'march') {
           btn.title = `跳轉至 ${gInfo.label} 通過司令台`;
@@ -3351,7 +3404,7 @@
       const endBtn = document.createElement('button');
       endBtn.type = 'button';
       endBtn.dataset.grade = 'done';
-      endBtn.className = 'px-2 py-1 rounded-lg text-[11px] font-bold border border-emerald-400/35 bg-emerald-950/60 hover:bg-emerald-800/70 text-emerald-200 transition shrink-0';
+      endBtn.className = 'w-full py-1.5 px-1 rounded-xl text-[11px] font-bold border border-emerald-400/35 bg-emerald-950/60 hover:bg-emerald-800/70 text-emerald-200 transition whitespace-nowrap';
       if (simMode === 'march') {
         endBtn.textContent = '定位完成';
         endBtn.title = '直接檢視全校 33 班（每班 1m）一字排開定位結果';
@@ -3411,25 +3464,36 @@
       const icon = document.getElementById('march-play-icon');
       const label = document.getElementById('march-play-label');
       const btn = document.getElementById('btn-march-play');
+      const miniIcon = document.getElementById('march-play-icon-mini');
+      const miniLabel = document.getElementById('march-play-label-mini');
+      const miniBtn = document.getElementById('btn-march-play-mini');
       if (!icon || !label || !btn) return;
       const curT = simMode === 'march' ? marchTime : exitTime;
       const curDur = simMode === 'march' ? MARCH_TOTAL_DURATION : EXIT_TOTAL_DURATION;
       const modeWord = simMode === 'march' ? '進場' : '退場';
 
+      const applyStyle = (el, isPlaying) => {
+        if (!el) return;
+        el.classList.remove('bg-amber-600', 'hover:bg-amber-500', 'bg-violet-600', 'hover:bg-violet-500', 'bg-emerald-600', 'hover:bg-emerald-500');
+        if (isPlaying) el.classList.add('bg-amber-600', 'hover:bg-amber-500');
+        else if (simMode === 'march') el.classList.add('bg-violet-600', 'hover:bg-violet-500');
+        else el.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+      };
+
       if (marchPlaying) {
         icon.textContent = '⏸';
         label.textContent = `暫停${modeWord}`;
-        btn.classList.remove('bg-violet-600', 'hover:bg-violet-500', 'bg-emerald-600', 'hover:bg-emerald-500');
-        btn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+        if (miniIcon) miniIcon.textContent = '⏸';
+        if (miniLabel) miniLabel.textContent = '暫停';
+        applyStyle(btn, true);
+        applyStyle(miniBtn, true);
       } else {
         icon.textContent = '▶';
         label.textContent = curT > 0.1 && curT < curDur - 0.1 ? `繼續${modeWord}` : `開始${modeWord}`;
-        btn.classList.remove('bg-amber-600', 'hover:bg-amber-500', 'bg-violet-600', 'hover:bg-violet-500', 'bg-emerald-600', 'hover:bg-emerald-500');
-        if (simMode === 'march') {
-          btn.classList.add('bg-violet-600', 'hover:bg-violet-500');
-        } else {
-          btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
-        }
+        if (miniIcon) miniIcon.textContent = '▶';
+        if (miniLabel) miniLabel.textContent = curT > 0.1 && curT < curDur - 0.1 ? '繼續' : '開始';
+        applyStyle(btn, false);
+        applyStyle(miniBtn, false);
       }
     }
 
@@ -3440,6 +3504,35 @@
       document.getElementById('btn-mode-march').addEventListener('click', () => switchSimMode('march'));
       document.getElementById('btn-mode-exit').addEventListener('click', () => switchSimMode('exit'));
 
+      // 面板收合／展開（迷你收合列模式，大幅釋放手機端 3D 視野）
+      const syncCollapseUI = () => {
+        const body = document.getElementById('march-dock-body');
+        const mini = document.getElementById('march-mini-controls');
+        const deskStatus = document.getElementById('march-status-text-desktop');
+        const cText = document.getElementById('march-collapse-text');
+        const cIcon = document.getElementById('march-collapse-icon');
+        if (!body || !mini) return;
+        if (marchDockCollapsed) {
+          body.classList.add('hidden');
+          mini.classList.remove('hidden');
+          mini.classList.add('flex');
+          if (deskStatus) deskStatus.classList.add('sm:hidden');
+          if (cText) cText.textContent = '展開';
+          if (cIcon) cIcon.textContent = '▴';
+        } else {
+          body.classList.remove('hidden');
+          mini.classList.add('hidden');
+          mini.classList.remove('flex');
+          if (deskStatus) deskStatus.classList.remove('sm:hidden');
+          if (cText) cText.textContent = '收合';
+          if (cIcon) cIcon.textContent = '▾';
+        }
+      };
+      document.getElementById('btn-march-collapse').addEventListener('click', () => {
+        marchDockCollapsed = !marchDockCollapsed;
+        syncCollapseUI();
+      });
+
       // 司令台快捷視角（由操場草皮側正面望向司令台與致敬區，完全不被後方榕樹遮擋）
       document.getElementById('btn-view-podium').addEventListener('click', () => {
         marchFollowCam = false;
@@ -3447,7 +3540,7 @@
         flyCameraTo(new THREE.Vector3(0, 1.5, 34), new THREE.Vector3(0, 11, 16));
       });
 
-      // 展開/收合進場控制面板
+      // 展開/收合進場控制面板（右上角總開關）
       document.getElementById('btn-toggle-march-dock').addEventListener('click', () => {
         marchDockVisible = !marchDockVisible;
         const dock = document.getElementById('march-dock');
@@ -3456,8 +3549,8 @@
         dock.classList.toggle('pointer-events-none', !marchDockVisible);
       });
 
-      // 播放 / 暫停
-      document.getElementById('btn-march-play').addEventListener('click', () => {
+      // 播放 / 暫停（完整列與迷你列共用）
+      const togglePlayAction = () => {
         if (simMode === 'march') {
           if (!marchPlaying && marchTime >= MARCH_TOTAL_DURATION - 0.1) marchTime = 0;
         } else {
@@ -3471,7 +3564,9 @@
           if (marchRootGroup) marchRootGroup.visible = true;
           document.getElementById('btn-march-visible').textContent = '隱藏隊伍';
         }
-      });
+      };
+      document.getElementById('btn-march-play').addEventListener('click', togglePlayAction);
+      document.getElementById('btn-march-play-mini').addEventListener('click', togglePlayAction);
 
       // 重播
       document.getElementById('btn-march-reset').addEventListener('click', () => {
@@ -3510,17 +3605,17 @@
       const syncFollowBtn = () => {
         const btn = document.getElementById('btn-march-follow');
         if (marchFollowCam) {
-          btn.className = 'px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500/30 hover:bg-amber-500/40 border border-amber-400/60 text-amber-200 transition';
+          btn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-bold bg-amber-500/30 hover:bg-amber-500/40 border border-amber-400/60 text-amber-200 transition whitespace-nowrap';
           btn.textContent = '跟隨中';
         } else {
-          btn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 transition';
+          btn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 transition whitespace-nowrap';
           btn.textContent = '鏡頭跟隨';
         }
       };
       document.getElementById('btn-march-follow').addEventListener('click', () => {
         marchFollowCam = !marchFollowCam;
         syncFollowBtn();
-        showToast(marchFollowCam ? '已開啟鏡頭跟隨進場年級' : '已切換回自由視角');
+        showToast(marchFollowCam ? '已開啟鏡頭跟隨（由遠端高空俯視，不被體育館擋住）' : '已切換回自由視角');
       });
 
       // 動線箭頭開關（自動同步進場與退場兩種動線層）
@@ -3529,8 +3624,8 @@
         if (marchRouteGroup) marchRouteGroup.visible = marchRoutesVisible && simMode === 'march';
         if (exitRouteGroup) exitRouteGroup.visible = marchRoutesVisible && simMode === 'exit';
         e.currentTarget.className = marchRoutesVisible
-          ? 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-600/30 hover:bg-sky-600/50 border border-sky-400/40 text-sky-200 transition'
-          : 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-400 transition';
+          ? 'py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-sky-600/30 hover:bg-sky-600/50 border border-sky-400/40 text-sky-200 transition whitespace-nowrap'
+          : 'py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-400 transition whitespace-nowrap';
       });
 
       // 顯示/隱藏隊伍
