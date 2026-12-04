@@ -343,10 +343,13 @@
     id="march-dock"
     class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1.5rem)] max-w-[660px] bg-slate-900/92 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl p-3 transition-all duration-300"
   >
-    <!-- 頂部狀態與進階切換列 -->
+    <!-- 頂部模式切換（進場模擬／退場模擬）與進階切換列 -->
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
       <div class="flex items-center gap-2 min-w-0">
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-600/30 text-violet-200 border border-violet-400/40 shrink-0">進場走位</span>
+        <div class="inline-flex rounded-xl bg-slate-800/90 border border-white/15 p-0.5 shrink-0">
+          <button id="btn-mode-march" type="button" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-violet-600 text-white shadow transition">進場模擬</button>
+          <button id="btn-mode-exit" type="button" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition">退場模擬</button>
+        </div>
         <span id="march-status-text" class="text-xs font-semibold text-slate-100 truncate">待命：6年級左下跑道待命、5年級以下綜合球場排隊｜全校統一由體能區中間切入草皮</span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
@@ -423,7 +426,7 @@
     // 1. 常數與真實比例尺規格（1 Three.js unit = 1 公尺）
     //    依據現場實測數據 1:1 精準校正
     // =========================================================================
-    const STORAGE_KEY = 'playground_seating_33_v6';
+    const STORAGE_KEY = 'playground_seating_33_v7';
 
     // 椅子與班級排面規格
     const CLASS_WIDTH = 3.00;      // 預設 4 排面單班保留寬度 3.0m
@@ -491,55 +494,41 @@
     }
 
     function createDefaultClassesData() {
-      const pitch = CLASS_WIDTH + AISLE_WIDTH; // 3.0m 班寬 + 0.5m 走道 = 3.5m 中心距
-      const roster = [
-        { id: '幼一', grade: 0, rows: 5 },
-        { id: '幼二', grade: 0, rows: 5 },
-        { id: '幼三', grade: 0, rows: 5 }
+      return [
+        { uid: 'cls_1', name: '幼一', grade: 0, x: -13.37, z: 36.75, rotY: 3.141592653589793, rows: 8, cols: 3 },
+        { uid: 'cls_2', name: '幼二', grade: 0, x: -10.65, z: 36.94, rotY: 3.141592653589793, rows: 7, cols: 3 },
+        { uid: 'cls_3', name: '幼三', grade: 0, x: -7.8, z: 38.03, rotY: 3.141592653589793, rows: 7, cols: 3 },
+        { uid: 'cls_4', name: '一甲', grade: 1, x: -25.45, z: 30.14, rotY: 1.5707963267948966, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_5', name: '一乙', grade: 1, x: -25.38, z: 26.54, rotY: 1.5707963267948966, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_6', name: '一丙', grade: 1, x: -25.23, z: 22.92, rotY: 1.5707963267948966, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_7', name: '一丁', grade: 1, x: -25.27, z: 19.6, rotY: 1.5707963267948966, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_8', name: '一戊', grade: 1, x: -23.97, z: 15.04, rotY: 1.5707963267948966, rows: 4, cols: 6 },
+        { uid: 'cls_9', name: '二甲', grade: 2, x: -25.27, z: -1.44, rotY: 1.5707963267948966, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_10', name: '二乙', grade: 2, x: -25.31, z: -5.24, rotY: 1.5707963267948966, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_11', name: '二丙', grade: 2, x: -25.32, z: -8.94, rotY: 1.5707963267948966, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_12', name: '二丁', grade: 2, x: -25.32, z: -12.72, rotY: 1.5707963267948966, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_13', name: '二戊', grade: 2, x: -25.46, z: -16.57, rotY: 1.5707963267948966, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_14', name: '三甲', grade: 3, x: -25.48, z: -20.56, rotY: 1.5707963267948966, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_15', name: '三乙', grade: 3, x: -2.3, z: -38.34, rotY: 0.08726646259971647, rows: 4, cols: 6 },
+        { uid: 'cls_16', name: '三丙', grade: 3, x: 6.5, z: -37.53, rotY: 6.021385919380437, rows: 4, cols: 6 },
+        { uid: 'cls_17', name: '三丁', grade: 3, x: 14.14, z: -35.1, rotY: 5.672320068981571, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_18', name: '三戊', grade: 3, x: 17.27, z: -32.54, rotY: 5.585053606381854, rows: 7, cols: DEFAULT_COLS },
+        { uid: 'cls_19', name: '四甲', grade: 4, x: 19.88, z: -29, rotY: 5.410520681182422, rows: 6, cols: DEFAULT_COLS },
+        { uid: 'cls_20', name: '四乙', grade: 4, x: 22.41, z: -24.94, rotY: 5.061454830783555, rows: 6, cols: DEFAULT_COLS },
+        { uid: 'cls_21', name: '四丙', grade: 4, x: 23.15, z: -20.32, rotY: 4.97418836818384, rows: 4, cols: 6 },
+        { uid: 'cls_22', name: '四丁', grade: 4, x: 23.93, z: -14.83, rotY: 4.71238898038469, rows: 4, cols: 6 },
+        { uid: 'cls_23', name: '四戊', grade: 4, x: 23.95, z: -9.96, rotY: 4.71238898038469, rows: 4, cols: 6 },
+        { uid: 'cls_24', name: '五甲', grade: 5, x: 23.86, z: -4.81, rotY: 4.71238898038469, rows: 4, cols: 6 },
+        { uid: 'cls_25', name: '五乙', grade: 5, x: 23.86, z: 0.24, rotY: 4.71238898038469, rows: 4, cols: 6 },
+        { uid: 'cls_26', name: '五丙', grade: 5, x: 24.62, z: 4.71, rotY: 4.71238898038469, rows: 6, cols: DEFAULT_COLS },
+        { uid: 'cls_27', name: '五丁', grade: 5, x: 24.6, z: 8.45, rotY: 4.71238898038469, rows: 6, cols: DEFAULT_COLS },
+        { uid: 'cls_28', name: '五戊', grade: 5, x: 24.48, z: 12.4, rotY: 4.71238898038469, rows: 6, cols: DEFAULT_COLS },
+        { uid: 'cls_29', name: '六甲', grade: 6, x: 24.78, z: 16.53, rotY: 4.625122517784973, rows: 6, cols: DEFAULT_COLS },
+        { uid: 'cls_30', name: '六乙', grade: 6, x: 24.09, z: 20.92, rotY: 4.4505895925855405, rows: 6, cols: DEFAULT_COLS },
+        { uid: 'cls_31', name: '六丙', grade: 6, x: 22.53, z: 25.25, rotY: 4.276056667386107, rows: 6, cols: DEFAULT_COLS },
+        { uid: 'cls_32', name: '六丁', grade: 6, x: 20.15, z: 29.39, rotY: 4.101523742186674, rows: 6, cols: DEFAULT_COLS },
+        { uid: 'cls_33', name: '六戊', grade: 6, x: 17.01, z: 32.99, rotY: 4.014257279586958, rows: 6, cols: DEFAULT_COLS }
       ];
-      for (let g = 1; g <= 6; g++) {
-        for (let c = 1; c <= 5; c++) {
-          roster.push({ id: `${ZH_DIGITS[g]}${ZH_CLASS_SUFFIX[c]}`, grade: g, rows: 7 });
-        }
-      }
-
-      const placements = [];
-
-      // (A) 近端紅磚樹蔭區（7 班：幼1–幼3, 101–104）：跑道外緣(+36.5m)至花台(+45.8m)淨空 9.3m
-      for (let i = 0; i < 7; i++) {
-        const x = -7.0 + i * pitch;
-        placements.push({ x: Number(x.toFixed(2)), z: 40.6, rotY: Math.PI });
-      }
-
-      // (B) 左側直道草皮區（10 班：105, 201–205, 301–304）：第6道外緣(-21.9m)至校舍(-32.4m)淨空 10.5m
-      // 避開溜滑梯(z: +9.5..+17.5m，距射箭棚 56m、長 8m)、橘墊與藍墊
-      const leftZs = [20.5, 24.0, 27.5, 31.0, 34.5, 38.0, 41.5, -4.0, -7.5, -11.0];
-      leftZs.forEach((z) => {
-        placements.push({ x: -25.8, z, rotY: Math.PI / 2 });
-      });
-
-      // (C) 遠端彩繪圍牆區（8 班：305, 401–405, 501–502）：跑道外緣(-36.5m)至圍牆(-42.2m)淨空 5.7m
-      for (let i = 0; i < 8; i++) {
-        const x = -7.0 + i * pitch;
-        placements.push({ x: Number(x.toFixed(2)), z: -39.35, rotY: 0 });
-      }
-
-      // (D) 右側林蔭體能區（8 班：503–505, 601–605）：跑道外緣(+21.9m)至圍牆(+34.4m)淨空 12.5m
-      for (let i = 0; i < 8; i++) {
-        const z = 1.5 + i * pitch;
-        placements.push({ x: 25.8, z: Number(z.toFixed(2)), rotY: -Math.PI / 2 });
-      }
-
-      return roster.map((r, idx) => ({
-        uid: `cls_${idx + 1}`,
-        name: r.id,
-        grade: r.grade,
-        x: placements[idx].x,
-        z: placements[idx].z,
-        rotY: placements[idx].rotY,
-        cols: DEFAULT_COLS,
-        rows: r.rows
-      }));
     }
 
     // =========================================================================
@@ -577,10 +566,13 @@
     const MARCH_STAGGER = 9.0;                       // 各年級依序由待命跑道出發間隔（秒，確保 24 人縱隊轉彎完全不被後方撞到）
     const MARCH_RELAY_WALK = 4.5;                    // 綜合球場走到待命跑道的移動時間（秒）
     const MARCH_TOTAL_DURATION = 85.0;               // 全校 33 班（每班 24 人）進場定位總時長（秒）
+    const EXIT_TOTAL_DURATION = 34.0;                // 全校 33 班嚴格零交錯退場總時長（秒）
     const STUDENTS_PER_CLASS = 24;                   // 每班 24 人（1 路縱隊 × 24 人）
 
+    let simMode = 'march';           // 'march'（進場模擬） | 'exit'（退場模擬）
     let marchPlaying = false;
     let marchTime = 0;
+    let exitTime = 0;
     let marchSpeed = 1.0;
     let marchFollowCam = false;
     let marchVisible = true;
@@ -588,7 +580,8 @@
     let marchDockVisible = true;
     let marchUnits = [];             // 33 班進場 3D 物件與路徑資料
     let marchRootGroup = null;       // 進場隊伍總群組
-    let marchRouteGroup = null;      // 地面動線導引箭頭群組
+    let marchRouteGroup = null;      // 地面進場動線導引箭頭群組
+    let exitRouteGroup = null;       // 地面四面分流退場動線箭頭群組
     let saluteZoneRing = null;       // 司令台致敬區光環
     let studentInstMeshes = null;    // 全校 792 位學生共用 InstancedMesh（高效 60fps）
     const studentDummy = new THREE.Object3D();
@@ -1759,6 +1752,8 @@
           controls.enabled = true;
           renderer.domElement.style.cursor = dragMode ? 'grab' : 'default';
           saveToStorage();
+          rebuildExitRoutes();
+          if (simMode === 'exit') updateExitSimulation(exitTime);
           return;
         }
 
@@ -2000,6 +1995,8 @@
             selectedUid = null;
             closeEditorCard();
             rebuildAllClasses();
+            rebuildExitRoutes();
+            if (simMode === 'exit') updateExitSimulation(exitTime);
             saveToStorage();
             showToast('成功匯入排位配置');
             closeModal();
@@ -2011,6 +2008,8 @@
           selectedUid = null;
           closeEditorCard();
           rebuildAllClasses();
+          rebuildExitRoutes();
+          if (simMode === 'exit') updateExitSimulation(exitTime);
           saveToStorage();
           showToast('已恢復預設 33 班排位');
           closeModal();
@@ -2459,7 +2458,7 @@
         const positionedTime = departStagingTime + tFinalDone;
 
         for (let c = 0; c < classCount; c++) {
-          const className = grade === 0 ? `幼${3 - c}` : `${GRADE_CHINESE[grade]}${CLASS_ORDER_SUFFIX[c]}`;
+          const className = grade === 0 ? `幼${ZH_DIGITS[3 - c]}` : `${GRADE_CHINESE[grade]}${CLASS_ORDER_SUFFIX[c]}`;
           const laneNumber = grade === 0 ? (c + 2) : (c + 1);
           const laneRadius = R_IN + (laneNumber - 0.5) * LANE_W;
           const laneOffset = laneNumber - 3;
@@ -2648,8 +2647,386 @@
       });
 
       if (bodyInst.instanceColor) bodyInst.instanceColor.needsUpdate = true;
+      rebuildExitRoutes();
       marchRootGroup.visible = marchVisible;
       updateMarchSimulation(0);
+    }
+
+    // =========================================================================
+    // 11.6 嚴格零交錯「退場回休息區」動態路徑系統（全校 33 班嚴格嵌套 L 型與單調射線，絕不交叉重疊）
+    //      - 高年級接龍（8 班：六戊→六丁→六丙→六乙→六甲→五戊→五丁→五丙）：六戊先走，其餘原地等前班排尾過再直接跟上
+    //      - 五甲、五乙 ＋ 中年級（四戊～四甲、三戊～三甲）＋ 二年級（二戊～二甲）：全員向後轉 (-Z)，嚴格嵌套 L 型同時直入座位
+    //      - 一年級接龍（5 班：一甲→一乙→一丙→一丁→一戊）：一甲先走，其餘舉牌手跟前班排尾嚴格嵌套直入左側座位
+    //      - 幼兒園（幼一～幼三）：三班同時排頭向前直走 (+Z) 平行進入近端左側座位
+    // =========================================================================
+    function buildNestedLPath(startX, startZ, targetX, targetZ, bendR = 1.6) {
+      const dz = targetZ - startZ;
+      const dx = targetX - startX;
+      // 若起點與終點 Z 幾乎同高（如二甲 -1.5 → -1.44、五乙 -1.5 → +0.24），直接平滑橫移，絕不回頭折返！
+      if (Math.abs(dz) < 2.2) {
+        return new THREE.CatmullRomCurve3([
+          new THREE.Vector3(startX, 0, startZ),
+          new THREE.Vector3(startX + dx * 0.25, 0, startZ + dz * 0.35),
+          new THREE.Vector3(startX + dx * 0.65, 0, startZ + dz * 0.80),
+          new THREE.Vector3(targetX, 0, targetZ)
+        ]).getPoints(22);
+      }
+      // 若起點與終點 X 幾乎同列（如三乙 -3.5 → -2.3），直接平順直走
+      if (Math.abs(dx) < 2.2) {
+        return new THREE.CatmullRomCurve3([
+          new THREE.Vector3(startX, 0, startZ),
+          new THREE.Vector3(startX + dx * 0.35, 0, startZ + dz * 0.40),
+          new THREE.Vector3(startX + dx * 0.75, 0, startZ + dz * 0.78),
+          new THREE.Vector3(targetX, 0, targetZ)
+        ]).getPoints(22);
+      }
+      // 標準嚴格嵌套圓角 L 型：先沿 X = startX 直行至 targetZ 前方，再 90° 圓角橫移直達 (targetX, targetZ)
+      const sZ = Math.sign(dz);
+      const sX = Math.sign(dx);
+      const r = Math.min(bendR, Math.abs(dz) * 0.4, Math.abs(dx) * 0.4);
+      const pts = [
+        new THREE.Vector3(startX, 0, startZ),
+        new THREE.Vector3(startX, 0, targetZ - sZ * r)
+      ];
+      for (let i = 1; i <= 8; i++) {
+        const ang = (Math.PI / 2) * (i / 8);
+        const cx = startX + sX * r;
+        const cz = targetZ - sZ * r;
+        pts.push(new THREE.Vector3(cx - sX * r * Math.cos(ang), 0, cz + sZ * r * Math.sin(ang)));
+      }
+      pts.push(new THREE.Vector3(targetX, 0, targetZ));
+      return pts;
+    }
+
+    function rebuildExitRoutes() {
+      if (!scene || !marchUnits || marchUnits.length === 0) return;
+
+      if (exitRouteGroup) {
+        scene.remove(exitRouteGroup);
+        exitRouteGroup.traverse((child) => {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+            else child.material.dispose();
+          }
+        });
+      }
+      exitRouteGroup = new THREE.Group();
+
+      const finalHeadZ = 13.5;
+      const tailZ = -1.5;
+      const exitSpeed = 4.6;
+      const snakeGapSec = 16.0 / exitSpeed; // 15m 隊伍長度 + 1m 安全距 ≈ 3.48 秒
+
+      // 高年級接龍僅含 8 班（六戊→六甲→五戊→五丙）；五甲、五乙改向後轉同時直回座位！
+      const highSnakeOrder = ['六戊', '六丁', '六丙', '六乙', '六甲', '五戊', '五丁', '五丙'];
+      const g1SnakeOrder = ['一甲', '一乙', '一丙', '一丁', '一戊'];
+
+      const groupColors = {
+        high: '#a855f7', // 紫：高年級接龍（六戊～五丙）
+        g5back: '#38bdf8', // 天藍：五甲、五乙向後轉
+        mid: '#22c55e',  // 綠：中年級向後轉（四戊～四甲、三戊～三甲）
+        g2: '#f97316',   // 橘：二年級向後轉（二戊～二甲）
+        g1: '#ef4444',   // 紅：一年級接龍（一甲～一戊）
+        k: '#f472b6'     // 粉：幼兒園直行（幼一～幼三）
+      };
+
+      const arrowGeo = new THREE.ConeGeometry(0.42, 1.05, 3);
+      arrowGeo.rotateX(Math.PI / 2);
+
+      for (const unit of marchUnits) {
+        const cls = classesData.find((c) => toChineseClassName(c.name) === unit.name);
+        const tx = cls ? cls.x : unit.finalX;
+        const tz = cls ? cls.z : finalHeadZ;
+        const fx = unit.finalX;
+
+        let pts = [];
+        let exitStart = 0;
+        let reversedFromTail = false;
+        let routeColor = '#38bdf8';
+        let showArrow = false;
+
+        if (highSnakeOrder.includes(unit.name)) {
+          // === 六年級＋五丙～五戊（8 班接龍）：六戊先走，其餘原地等前班排尾通過後直接往前跟進，不調整移動整個隊伍 ===
+          routeColor = groupColors.high;
+          const snakeIdx = highSnakeOrder.indexOf(unit.name);
+          exitStart = snakeIdx * snakeGapSec;
+          showArrow = snakeIdx === 0 || snakeIdx === 4 || snakeIdx === 7;
+
+          if (tz >= finalHeadZ + 1.5) {
+            // 六戊～六甲：排頭直接向前微左切直達座位
+            pts = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(fx, 0, finalHeadZ),
+              new THREE.Vector3(fx + (tx - fx) * 0.25, 0, finalHeadZ + (tz - finalHeadZ) * 0.45),
+              new THREE.Vector3(fx + (tx - fx) * 0.68, 0, finalHeadZ + (tz - finalHeadZ) * 0.80),
+              new THREE.Vector3(tx, 0, tz)
+            ]).getPoints(24);
+          } else {
+            // 五戊～五丙：待六戊～六甲清空右側後，直接平滑橫切進右側座位（不繞南、不交錯）
+            pts = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(fx, 0, finalHeadZ),
+              new THREE.Vector3(fx + (tx - fx) * 0.30, 0, finalHeadZ + (tz - finalHeadZ) * 0.35),
+              new THREE.Vector3(fx + (tx - fx) * 0.70, 0, finalHeadZ + (tz - finalHeadZ) * 0.78),
+              new THREE.Vector3(tx, 0, tz)
+            ]).getPoints(24);
+          }
+        } else if (unit.name === '五甲' || unit.name === '五乙') {
+          // === 五甲、五乙：直接每人向後轉 (-Z)，與四年級採嚴格嵌套 L 型同時直往右側座位，絕不穿過右側隊伍 ===
+          routeColor = groupColors.g5back;
+          reversedFromTail = true;
+          exitStart = 0;
+          showArrow = unit.name === '五甲';
+          if (unit.name === '五乙') {
+            // 五乙座位在 z=+0.24（比右側待命隊尾 z=-1.5 偏南），先往北繞過隊尾至 z=-2.7 水平通過六戊(+15.8)後方，再斜進座位，完全不穿人！
+            pts = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(fx, 0, tailZ),
+              new THREE.Vector3(fx, 0, -2.5),
+              new THREE.Vector3(fx + 1.5, 0, -2.7),
+              new THREE.Vector3(16.0, 0, -2.7),
+              new THREE.Vector3(20.5, 0, -1.0),
+              new THREE.Vector3(tx, 0, tz)
+            ]).getPoints(26);
+          } else {
+            pts = buildNestedLPath(fx, tailZ, tx, tz, 1.5);
+          }
+        } else if (unit.grade === 4 || unit.grade === 3) {
+          // === 中年級（四戊～四甲、三戊～三甲）：全員向後轉 (-Z)，嚴格嵌套 L 型直入各班座位（三甲在 z=-20.56 轉，完全在二戊 -16.57 北側，0 交叉！） ===
+          routeColor = groupColors.mid;
+          reversedFromTail = true;
+          exitStart = 0;
+          showArrow = unit.name === '四戊' || unit.name === '四甲' || unit.name === '三丙' || unit.name === '三甲';
+          pts = buildNestedLPath(fx, tailZ, tx, tz, 1.8);
+        } else if (unit.grade === 2) {
+          // === 二年級（二戊～二甲）：全員向後轉 (-Z)，嚴格嵌套 L 型直入左側座位（二甲直接平滑西行不折返、不移隊伍） ===
+          routeColor = groupColors.g2;
+          reversedFromTail = true;
+          exitStart = 0;
+          showArrow = unit.name === '二戊' || unit.name === '二甲';
+          pts = buildNestedLPath(fx, tailZ, tx, tz, 1.5);
+        } else if (unit.grade === 1) {
+          // === 一年級接龍（一甲 → 一乙 → 一丙 → 一丁 → 一戊）：嚴格嵌套 L 型直入左下座位，0 交叉 ===
+          routeColor = groupColors.g1;
+          const snakeIdx = Math.max(0, g1SnakeOrder.indexOf(unit.name));
+          exitStart = snakeIdx * snakeGapSec;
+          showArrow = snakeIdx === 0 || snakeIdx === 4;
+          pts = buildNestedLPath(fx, finalHeadZ, tx, tz, 1.6);
+        } else {
+          // === 幼兒園（幼一～幼三）：3 班同時排頭向前 (+Z) 平行直走進入正前方近端左側座位，0 交叉 ===
+          routeColor = groupColors.k;
+          exitStart = 0;
+          showArrow = unit.name === '幼二';
+          pts = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(fx, 0, finalHeadZ),
+            new THREE.Vector3(fx + (tx - fx) * 0.35, 0, finalHeadZ + (tz - finalHeadZ) * 0.42),
+            new THREE.Vector3(fx + (tx - fx) * 0.75, 0, finalHeadZ + (tz - finalHeadZ) * 0.78),
+            new THREE.Vector3(tx, 0, tz)
+          ]).getPoints(22);
+        }
+
+        const exitPath = buildClassPolylinePath(pts);
+        const exitTravelDur = (exitPath.totalLen + 15.2) / exitSpeed;
+
+        unit.exitPath = exitPath;
+        unit.exitStart = exitStart;
+        unit.exitSpeed = exitSpeed;
+        unit.exitReversed = reversedFromTail;
+        unit.exitDoneTime = exitStart + exitTravelDur;
+
+        // 繪製地面退場導引虛線與代表性方向箭頭
+        const lineMat = new THREE.LineDashedMaterial({
+          color: routeColor,
+          dashSize: 1.0,
+          gapSize: 0.7,
+          transparent: true,
+          opacity: 0.75
+        });
+        const linePts = pts.map((p) => new THREE.Vector3(p.x, 0.065, p.z));
+        const routeLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(linePts), lineMat);
+        routeLine.computeLineDistances();
+        exitRouteGroup.add(routeLine);
+
+        if (showArrow) {
+          const arrowMat = new THREE.MeshBasicMaterial({ color: routeColor, transparent: true, opacity: 0.9 });
+          const midIdx = Math.floor(linePts.length * 0.55);
+          const p0 = linePts[midIdx];
+          const p1 = linePts[Math.min(linePts.length - 1, midIdx + 1)];
+          const arrow = new THREE.Mesh(arrowGeo, arrowMat);
+          arrow.position.set(p0.x, 0.14, p0.z);
+          arrow.rotation.y = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+          exitRouteGroup.add(arrow);
+        }
+      }
+
+      exitRouteGroup.visible = marchRoutesVisible && simMode === 'exit';
+      scene.add(exitRouteGroup);
+    }
+
+    function updateExitSimulation(t) {
+      exitTime = Math.max(0, Math.min(EXIT_TOTAL_DURATION, t));
+      const walkClock = exitTime * 6.8;
+
+      // 退場時隱藏司令台致敬橫幅
+      const bannerEl = document.getElementById('salute-banner');
+      if (bannerEl) {
+        bannerEl.classList.add('opacity-0', '-translate-y-2');
+        bannerEl.classList.remove('opacity-100', 'translate-y-0');
+      }
+
+      let seatedClasses = 0;
+      let movingClasses = 0;
+
+      for (const unit of marchUnits) {
+        if (!unit.exitPath) continue;
+        const localT = exitTime - unit.exitStart;
+        const pathLen = unit.exitPath.totalLen;
+        const isWaiting = localT <= 0;
+        const headDist = isWaiting ? 0 : localT * unit.exitSpeed;
+        const isAllSeated = headDist >= pathLen + 15.1;
+
+        if (isAllSeated) seatedClasses++;
+        else if (!isWaiting) movingClasses++;
+
+        unit.group.visible = true;
+        unit.group.position.set(0, 0, 0);
+        unit.group.rotation.set(0, 0, 0);
+
+        // 1. 舉牌手位置與淡出就座（在尚未抵達路徑起點 sDist <= 0 前，嚴格沿原本的 X = finalX 直行，絕不橫向甩動整個隊伍！）
+        const placardDist = unit.exitReversed ? (headDist - 15.0) : headDist;
+        if (isWaiting) {
+          // 尚未出發前，全員保持在草皮定位立正面向司令台 (+Z)
+          unit.placardGroup.visible = true;
+          unit.placardGroup.scale.setScalar(1);
+          unit.placardGroup.position.set(unit.finalX, 0, 13.5);
+          unit.placardGroup.rotation.set(0, 0, 0);
+        } else if (placardDist >= pathLen + 0.5) {
+          // 舉牌手已抵達休息區就座，收合隱藏
+          unit.placardGroup.visible = false;
+        } else if (placardDist <= 0) {
+          // 向後轉組舉牌手仍在原縱隊內：嚴格沿 X = finalX 往北 (-Z) 直行至隊尾出口 (-1.5)
+          unit.placardGroup.visible = true;
+          unit.placardGroup.scale.setScalar(1);
+          const pz = unit.exitReversed ? (-1.5 - placardDist) : (13.5 + placardDist);
+          unit.placardGroup.position.set(unit.finalX, Math.abs(Math.sin(walkClock)) * 0.08, pz);
+          unit.placardGroup.rotation.set(0, unit.exitReversed ? Math.PI : 0, Math.sin(walkClock) * 0.03);
+        } else {
+          unit.placardGroup.visible = true;
+          const fade = placardDist > pathLen - 1.2 ? Math.max(0, 1 - (placardDist - (pathLen - 1.2)) / 1.7) : 1;
+          unit.placardGroup.scale.setScalar(Math.max(0.01, fade));
+          const pPose = samplePolylineAtDist(unit.exitPath, Math.min(pathLen, placardDist));
+          unit.placardGroup.position.set(pPose.x, Math.abs(Math.sin(walkClock)) * 0.08, pPose.z);
+          unit.placardGroup.rotation.set(0, pPose.rotY, Math.sin(walkClock) * 0.03);
+        }
+
+        // 2. 24 位學生依各自弧長退場：sDist <= 0 時嚴格留在原本 X = finalX 縱隊內直行至轉彎點，絕不橫向移動整個隊伍！
+        if (studentInstMeshes) {
+          const { bodyInst, shortsInst, headInst, visorInst } = studentInstMeshes;
+          for (let sIdx = 0; sIdx < unit.students.length; sIdx++) {
+            const st = unit.students[sIdx];
+            if (isWaiting) {
+              // 尚未出發：立正站在草皮定位點面向司令台 (+Z)
+              studentDummy.position.set(unit.finalX, 0, 13.5 - st.trailDist);
+              studentDummy.rotation.set(0, 0, 0);
+              studentDummy.scale.setScalar(st.scale);
+            } else {
+              // 若為向後轉組，由第 24 位學生領頭先走，第 1 位學生跟在最後
+              const effectiveTrail = unit.exitReversed ? (15.01 - st.trailDist) : st.trailDist;
+              const sDist = headDist - effectiveTrail;
+              if (sDist >= pathLen + 0.2) {
+                studentDummy.position.set(0, -10, 0);
+                studentDummy.scale.setScalar(0.0001);
+              } else if (sDist <= 0) {
+                // 關鍵修正：尚未走到出口點 (z=13.5 或 z=-1.5) 前，嚴格維持在 X = unit.finalX 直走！
+                const sz = unit.exitReversed ? (-1.5 - sDist) : (13.5 + sDist);
+                const bobY = Math.abs(Math.sin(walkClock + st.phaseOffset)) * 0.10;
+                studentDummy.position.set(unit.finalX, bobY, sz);
+                studentDummy.rotation.set(0, unit.exitReversed ? Math.PI : 0, 0);
+                studentDummy.scale.setScalar(st.scale);
+              } else {
+                const sPose = samplePolylineAtDist(unit.exitPath, Math.min(pathLen, sDist));
+                const bobY = Math.abs(Math.sin(walkClock + st.phaseOffset)) * 0.10;
+                const fade = sDist > pathLen - 1.0 ? Math.max(0.001, 1 - (sDist - (pathLen - 1.0)) / 1.2) : 1;
+                studentDummy.position.set(sPose.x, bobY, sPose.z);
+                studentDummy.rotation.set(0, sPose.rotY, 0);
+                studentDummy.scale.setScalar(st.scale * fade);
+              }
+            }
+            studentDummy.updateMatrix();
+            bodyInst.setMatrixAt(st.instId, studentDummy.matrix);
+            shortsInst.setMatrixAt(st.instId, studentDummy.matrix);
+            headInst.setMatrixAt(st.instId, studentDummy.matrix);
+            visorInst.setMatrixAt(st.instId, studentDummy.matrix);
+          }
+        }
+      }
+
+      if (studentInstMeshes) {
+        studentInstMeshes.bodyInst.instanceMatrix.needsUpdate = true;
+        studentInstMeshes.shortsInst.instanceMatrix.needsUpdate = true;
+        studentInstMeshes.headInst.instanceMatrix.needsUpdate = true;
+        studentInstMeshes.visorInst.instanceMatrix.needsUpdate = true;
+      }
+
+      // 更新時間軸與狀態列
+      const scrubber = document.getElementById('march-scrubber');
+      if (scrubber) scrubber.value = String(Math.round((exitTime / EXIT_TOTAL_DURATION) * 1000));
+
+      const mm = Math.floor(exitTime / 60);
+      const ss = Math.floor(exitTime % 60);
+      const timeLabel = document.getElementById('march-time-label');
+      if (timeLabel) timeLabel.textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+
+      const statusEl = document.getElementById('march-status-text');
+      if (statusEl) {
+        if (exitTime <= 0.05) {
+          statusEl.textContent = '退場待命：高年級六戊起接龍・中/二年級向後轉・一年級一甲起接龍・幼兒園直行';
+        } else if (seatedClasses >= marchUnits.length) {
+          statusEl.textContent = '✅ 全校 33 班（792 人）已順利退場返回各自椅子休息區就座！';
+        } else {
+          statusEl.textContent = `退場進行中：${movingClasses} 班移動中，已有 ${seatedClasses} / 33 班返回休息區就座`;
+        }
+      }
+
+      updateGradeJumpButtonsHighlight();
+    }
+
+    function switchSimMode(mode) {
+      if (mode !== 'march' && mode !== 'exit') return;
+      simMode = mode;
+      marchPlaying = false;
+
+      const btnMarch = document.getElementById('btn-mode-march');
+      const btnExit = document.getElementById('btn-mode-exit');
+      if (btnMarch && btnExit) {
+        if (simMode === 'march') {
+          btnMarch.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-violet-600 text-white shadow transition';
+          btnExit.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition';
+        } else {
+          btnMarch.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition';
+          btnExit.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-600 text-white shadow transition';
+        }
+      }
+
+      if (marchRouteGroup) marchRouteGroup.visible = marchRoutesVisible && simMode === 'march';
+      if (exitRouteGroup) exitRouteGroup.visible = marchRoutesVisible && simMode === 'exit';
+
+      // 切回進場模式時還原舉牌手顯示與縮放
+      for (const unit of marchUnits) {
+        unit.placardGroup.visible = true;
+        unit.placardGroup.scale.setScalar(1);
+      }
+
+      buildMarchGradeJumpButtons();
+      syncMarchPlayButton();
+
+      if (simMode === 'march') {
+        updateMarchSimulation(marchTime);
+        showToast('已切換至「進場模擬」模式');
+      } else {
+        rebuildExitRoutes();
+        exitTime = 0;
+        updateExitSimulation(0);
+        showToast('已切換至「退場模擬」：四面就近分流回休息區');
+      }
     }
 
     // 計算單一班級在全域時間 t（秒）的「舉牌手所在弧長 headDist」與狀態（確保兩次 90° 左轉皆以戊班為圓心 5 班同步轉彎）
@@ -2878,29 +3255,51 @@
         btn.dataset.grade = String(grade);
         btn.className = 'flex-1 min-w-[54px] py-1 px-1.5 rounded-lg text-[11px] font-bold border border-white/15 bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition flex items-center justify-center gap-1';
         btn.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:${gInfo.color}"></span><span>${grade === 0 ? '幼兒園' : `${grade}年級`}</span>`;
-        btn.title = `跳轉至 ${gInfo.label} 通過司令台`;
-        btn.addEventListener('click', () => {
-          // 跳轉到該年級正準備通過司令台的時刻（進入彎道後 4.5 秒）
-          const targetT = idx * MARCH_STAGGER + 4.5;
-          updateMarchSimulation(targetT);
-          showToast(`已跳轉至 ${gInfo.label} 通過司令台`);
-        });
+        if (simMode === 'march') {
+          btn.title = `跳轉至 ${gInfo.label} 通過司令台`;
+          btn.addEventListener('click', () => {
+            const targetT = idx * MARCH_STAGGER + 4.5;
+            updateMarchSimulation(targetT);
+            showToast(`已跳轉至 ${gInfo.label} 通過司令台`);
+          });
+        } else {
+          btn.title = `跳轉檢視 ${gInfo.label} 退場回休息區`;
+          btn.addEventListener('click', () => {
+            const units = marchUnits.filter((u) => u.grade === grade);
+            const avgMid = units.length > 0
+              ? units.reduce((acc, u) => acc + (u.exitStart + 4.0), 0) / units.length
+              : 4.0;
+            updateExitSimulation(Math.min(EXIT_TOTAL_DURATION, avgMid));
+            showToast(`已跳轉至 ${gInfo.label} 退場中畫面`);
+          });
+        }
         wrap.appendChild(btn);
       });
 
-      // 最後加上「全校定位」快捷鈕
+      // 最後加上「定位完成 / 全員就座」快捷鈕
       const endBtn = document.createElement('button');
       endBtn.type = 'button';
       endBtn.dataset.grade = 'done';
       endBtn.className = 'px-2 py-1 rounded-lg text-[11px] font-bold border border-emerald-400/35 bg-emerald-950/60 hover:bg-emerald-800/70 text-emerald-200 transition shrink-0';
-      endBtn.textContent = '定位完成';
-      endBtn.title = '直接檢視全校 33 班（每班 1m）一字排開定位結果';
-      endBtn.addEventListener('click', () => {
-        marchPlaying = false;
-        syncMarchPlayButton();
-        updateMarchSimulation(MARCH_TOTAL_DURATION);
-        showToast('已切換至全校 33 班（每班 1m）定位完成畫面');
-      });
+      if (simMode === 'march') {
+        endBtn.textContent = '定位完成';
+        endBtn.title = '直接檢視全校 33 班（每班 1m）一字排開定位結果';
+        endBtn.addEventListener('click', () => {
+          marchPlaying = false;
+          syncMarchPlayButton();
+          updateMarchSimulation(MARCH_TOTAL_DURATION);
+          showToast('已切換至全校 33 班（每班 1m）定位完成畫面');
+        });
+      } else {
+        endBtn.textContent = '全員就座';
+        endBtn.title = '直接檢視全校 33 班退場返回休息區完成狀態';
+        endBtn.addEventListener('click', () => {
+          marchPlaying = false;
+          syncMarchPlayButton();
+          updateExitSimulation(EXIT_TOTAL_DURATION);
+          showToast('已切換至全校 33 班返回休息區就座完成狀態');
+        });
+      }
       wrap.appendChild(endBtn);
     }
 
@@ -2911,19 +3310,29 @@
       buttons.forEach((btn) => {
         const gKey = btn.dataset.grade;
         if (gKey === 'done') {
-          const isDone = marchTime >= MARCH_TOTAL_DURATION - 0.1;
+          const isDone = simMode === 'march'
+            ? marchTime >= MARCH_TOTAL_DURATION - 0.1
+            : exitTime >= EXIT_TOTAL_DURATION - 0.1;
           btn.classList.toggle('ring-2', isDone);
           btn.classList.toggle('ring-emerald-400', isDone);
           return;
         }
         const grade = parseInt(gKey, 10);
-        const sampleUnit = marchUnits.find((u) => u.grade === grade);
-        const departT = sampleUnit ? sampleUnit.departStagingTime : 0;
-        const posDone = sampleUnit ? sampleUnit.positionedTime : 35;
-        const isActive = marchTime >= departT && marchTime < posDone;
-        btn.classList.toggle('ring-2', isActive);
-        btn.classList.toggle('ring-white/80', isActive);
-        btn.classList.toggle('bg-slate-700', isActive);
+        if (simMode === 'march') {
+          const sampleUnit = marchUnits.find((u) => u.grade === grade);
+          const departT = sampleUnit ? sampleUnit.departStagingTime : 0;
+          const posDone = sampleUnit ? sampleUnit.positionedTime : 35;
+          const isActive = marchTime >= departT && marchTime < posDone;
+          btn.classList.toggle('ring-2', isActive);
+          btn.classList.toggle('ring-white/80', isActive);
+          btn.classList.toggle('bg-slate-700', isActive);
+        } else {
+          const units = marchUnits.filter((u) => u.grade === grade);
+          const isActive = units.some((u) => exitTime > u.exitStart && exitTime < u.exitDoneTime);
+          btn.classList.toggle('ring-2', isActive);
+          btn.classList.toggle('ring-emerald-300/80', isActive);
+          btn.classList.toggle('bg-slate-700', isActive);
+        }
       });
     }
 
@@ -2932,21 +3341,33 @@
       const label = document.getElementById('march-play-label');
       const btn = document.getElementById('btn-march-play');
       if (!icon || !label || !btn) return;
+      const curT = simMode === 'march' ? marchTime : exitTime;
+      const curDur = simMode === 'march' ? MARCH_TOTAL_DURATION : EXIT_TOTAL_DURATION;
+      const modeWord = simMode === 'march' ? '進場' : '退場';
+
       if (marchPlaying) {
         icon.textContent = '⏸';
-        label.textContent = '暫停進場';
-        btn.classList.remove('bg-violet-600', 'hover:bg-violet-500');
+        label.textContent = `暫停${modeWord}`;
+        btn.classList.remove('bg-violet-600', 'hover:bg-violet-500', 'bg-emerald-600', 'hover:bg-emerald-500');
         btn.classList.add('bg-amber-600', 'hover:bg-amber-500');
       } else {
         icon.textContent = '▶';
-        label.textContent = marchTime > 0.1 && marchTime < MARCH_TOTAL_DURATION - 0.1 ? '繼續進場' : '開始進場';
-        btn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
-        btn.classList.add('bg-violet-600', 'hover:bg-violet-500');
+        label.textContent = curT > 0.1 && curT < curDur - 0.1 ? `繼續${modeWord}` : `開始${modeWord}`;
+        btn.classList.remove('bg-amber-600', 'hover:bg-amber-500', 'bg-violet-600', 'hover:bg-violet-500', 'bg-emerald-600', 'hover:bg-emerald-500');
+        if (simMode === 'march') {
+          btn.classList.add('bg-violet-600', 'hover:bg-violet-500');
+        } else {
+          btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+        }
       }
     }
 
     function bindMarchUIEvents() {
       buildMarchGradeJumpButtons();
+
+      // 模式切換：進場模擬 / 退場模擬
+      document.getElementById('btn-mode-march').addEventListener('click', () => switchSimMode('march'));
+      document.getElementById('btn-mode-exit').addEventListener('click', () => switchSimMode('exit'));
 
       // 司令台快捷視角（由操場草皮側正面望向司令台與致敬區，完全不被後方榕樹遮擋）
       document.getElementById('btn-view-podium').addEventListener('click', () => {
@@ -2966,8 +3387,10 @@
 
       // 播放 / 暫停
       document.getElementById('btn-march-play').addEventListener('click', () => {
-        if (!marchPlaying && marchTime >= MARCH_TOTAL_DURATION - 0.1) {
-          marchTime = 0;
+        if (simMode === 'march') {
+          if (!marchPlaying && marchTime >= MARCH_TOTAL_DURATION - 0.1) marchTime = 0;
+        } else {
+          if (!marchPlaying && exitTime >= EXIT_TOTAL_DURATION - 0.1) exitTime = 0;
         }
         marchPlaying = !marchPlaying;
         lastFrameTime = performance.now();
@@ -2981,24 +3404,35 @@
 
       // 重播
       document.getElementById('btn-march-reset').addEventListener('click', () => {
-        marchTime = 0;
         marchPlaying = true;
         lastFrameTime = performance.now();
-        syncMarchPlayButton();
-        updateMarchSimulation(0);
-        showToast('已從六年級重新開始進場模擬');
+        if (simMode === 'march') {
+          marchTime = 0;
+          syncMarchPlayButton();
+          updateMarchSimulation(0);
+          showToast('已從六年級重新開始進場模擬');
+        } else {
+          exitTime = 0;
+          syncMarchPlayButton();
+          updateExitSimulation(0);
+          showToast('已重新開始四面分流退場模擬');
+        }
       });
 
       // 時間軸拖曳
       document.getElementById('march-scrubber').addEventListener('input', (e) => {
         const ratio = parseInt(e.target.value, 10) / 1000;
-        updateMarchSimulation(ratio * MARCH_TOTAL_DURATION);
+        if (simMode === 'march') {
+          updateMarchSimulation(ratio * MARCH_TOTAL_DURATION);
+        } else {
+          updateExitSimulation(ratio * EXIT_TOTAL_DURATION);
+        }
       });
 
       // 倍速
       document.getElementById('march-speed').addEventListener('change', (e) => {
         marchSpeed = parseFloat(e.target.value) || 1.0;
-        showToast(`進場播放速度：${marchSpeed.toFixed(1)}x`);
+        showToast(`播放速度：${marchSpeed.toFixed(1)}x`);
       });
 
       // 鏡頭跟隨
@@ -3018,16 +3452,17 @@
         showToast(marchFollowCam ? '已開啟鏡頭跟隨進場年級' : '已切換回自由視角');
       });
 
-      // 動線箭頭開關
+      // 動線箭頭開關（自動同步進場與退場兩種動線層）
       document.getElementById('btn-march-routes').addEventListener('click', (e) => {
         marchRoutesVisible = !marchRoutesVisible;
-        if (marchRouteGroup) marchRouteGroup.visible = marchRoutesVisible;
+        if (marchRouteGroup) marchRouteGroup.visible = marchRoutesVisible && simMode === 'march';
+        if (exitRouteGroup) exitRouteGroup.visible = marchRoutesVisible && simMode === 'exit';
         e.currentTarget.className = marchRoutesVisible
           ? 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-600/30 hover:bg-sky-600/50 border border-sky-400/40 text-sky-200 transition'
           : 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-400 transition';
       });
 
-      // 顯示/隱藏進場隊伍
+      // 顯示/隱藏隊伍
       document.getElementById('btn-march-visible').addEventListener('click', (e) => {
         marchVisible = !marchVisible;
         if (marchRootGroup) marchRootGroup.visible = marchVisible;
@@ -3046,14 +3481,26 @@
       lastFrameTime = now;
 
       if (marchPlaying) {
-        const nextT = marchTime + dt * marchSpeed;
-        if (nextT >= MARCH_TOTAL_DURATION) {
-          updateMarchSimulation(MARCH_TOTAL_DURATION);
-          marchPlaying = false;
-          syncMarchPlayButton();
-          showToast('🎉 全校 33 班進場走位完成！');
+        if (simMode === 'march') {
+          const nextT = marchTime + dt * marchSpeed;
+          if (nextT >= MARCH_TOTAL_DURATION) {
+            updateMarchSimulation(MARCH_TOTAL_DURATION);
+            marchPlaying = false;
+            syncMarchPlayButton();
+            showToast('🎉 全校 33 班進場走位完成！可切換「退場模擬」檢視回座動線');
+          } else {
+            updateMarchSimulation(nextT);
+          }
         } else {
-          updateMarchSimulation(nextT);
+          const nextT = exitTime + dt * marchSpeed;
+          if (nextT >= EXIT_TOTAL_DURATION) {
+            updateExitSimulation(EXIT_TOTAL_DURATION);
+            marchPlaying = false;
+            syncMarchPlayButton();
+            showToast('🎉 全校 33 班已順利退場返回各自休息區就座！');
+          } else {
+            updateExitSimulation(nextT);
+          }
         }
       }
 
