@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D 操場運動會 33 班椅子休息區排位規劃</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #0f172a;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      overflow: hidden;
+    }
+    .class-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .class-label:hover {
+      transform: translate(-50%, -110%) scale(1.08);
+      z-index: 20;
+    }
+    .selected-label {
+      transform: translate(-50%, -115%) scale(1.14) !important;
+      z-index: 30;
+    }
+    /* 自訂細捲軸 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+
+  <!-- 3D 畫布容器 -->
+  <div id="canvas-container"></div>
+
+  <!-- 懸浮 2D 班級標籤層 -->
+  <div id="labels-layer"></div>
+
+  <!-- 右上角工具列：日照模擬 + 快捷視角 -->
+  <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2 max-w-[calc(100vw-4.5rem)]">
+    <!-- 日照陰影模擬器（依新竹香山經緯度與遠端 243° 西南方位計算，正北在右下角） -->
+    <div class="bg-slate-900/90 backdrop-blur-xl border border-white/15 rounded-2xl px-3 py-2 shadow-2xl flex flex-col items-end gap-1.5">
+      <div class="flex items-center gap-2">
+        <!-- 動態同步指北針 -->
+        <div
+          id="compass-dial"
+          class="relative w-7 h-7 rounded-full bg-slate-800/90 border border-white/20 flex items-center justify-center shrink-0"
+          title="即時指北針（紅針指向正北 0°，全景預設正北在右下角）"
+        >
+          <span class="text-[8px] font-bold text-rose-400 absolute -top-0.5 leading-none">N</span>
+          <div class="w-0.5 h-3.5 rounded-full bg-gradient-to-b from-rose-500 via-rose-500 to-slate-400"></div>
+        </div>
+        <select
+          id="sun-month"
+          aria-label="選擇月份"
+          class="bg-slate-800 border border-white/15 rounded-lg px-1.5 py-0.5 text-[11px] font-semibold text-slate-100 focus:outline-none focus:border-amber-400 cursor-pointer"
+        >
+          <option value="1">1月</option>
+          <option value="2">2月</option>
+          <option value="3">3月</option>
+          <option value="4">4月</option>
+          <option value="5">5月</option>
+          <option value="6">6月</option>
+          <option value="7">7月</option>
+          <option value="8">8月</option>
+          <option value="9">9月</option>
+          <option value="10">10月</option>
+          <option value="11">11月</option>
+          <option value="12" selected>12月</option>
+        </select>
+        <div class="flex items-center gap-1 shrink-0">
+          <span class="text-amber-400 text-sm" aria-hidden="true">☀</span>
+          <span id="sun-time-label" class="text-xs font-mono font-bold text-amber-300 w-11 text-center">09:30</span>
+        </div>
+        <input
+          id="sun-slider"
+          type="range"
+          min="7"
+          max="17"
+          step="0.25"
+          value="9.5"
+          class="w-20 sm:w-28 h-1.5 bg-slate-700 rounded-lg accent-amber-400 cursor-pointer"
+          aria-label="日照時間模擬"
+        />
+      </div>
+      <div id="sun-meta" class="text-[10px] font-mono text-slate-300/90 flex items-center gap-2">
+        <span>新竹香山｜遠端 243°西南（北在右下）</span>
+        <span id="sun-angles" class="text-amber-200/90">方位 --° 仰角 --°</span>
+      </div>
+    </div>
+
+    <!-- 快捷視角與開關 -->
+    <div class="bg-slate-900/90 backdrop-blur-xl border border-white/15 rounded-2xl p-1 shadow-2xl flex flex-wrap justify-end items-center gap-1">
+      <button id="btn-view-overview" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-100 hover:bg-violet-600/80 active:scale-95 transition" title="全景俯視">全景</button>
+      <button id="btn-view-top" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-100 hover:bg-violet-600/80 active:scale-95 transition" title="正上方平面圖（核對 3m 寬與 50cm 走道）">平面圖</button>
+      <button id="btn-toggle-labels" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-100 hover:bg-violet-600/80 active:scale-95 transition" title="顯示或隱藏班級牌">隱藏牌</button>
+      <button id="btn-toggle-aisles" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-300 hover:bg-violet-600/80 active:scale-95 transition" title="顯示或隱藏 50cm 走道標線">隱藏走道</button>
+    </div>
+  </div>
+
+  <!-- 左上角行動版側欄開關 -->
+  <button
+    id="btn-toggle-sidebar"
+    type="button"
+    class="fixed top-3 left-3 z-30 w-10 h-10 rounded-2xl bg-slate-900/90 backdrop-blur-xl border border-white/15 shadow-2xl flex items-center justify-center text-slate-100 hover:bg-violet-600/80 active:scale-95 transition"
+    title="展開或收合班級清單"
+  >
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  </button>
+
+  <!-- 左側可收合控制面板 -->
+  <aside
+    id="sidebar"
+    class="fixed top-16 left-3 bottom-3 z-20 w-[calc(100vw-1.5rem)] max-w-[300px] bg-slate-900/90 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300"
+  >
+    <!-- 標題與總覽數據列 -->
+    <div class="p-3.5 border-b border-white/10 shrink-0">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-white tracking-wide">運動會 33 班椅子排位</h1>
+          <p class="text-[11px] text-slate-400">實測1:1(58.4×29.2m草皮・6道7.3m)｜班寬3.0m</p>
+        </div>
+        <span id="mode-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">檢視中</span>
+      </div>
+
+      <!-- 數據統計卡片 -->
+      <div class="mt-2.5 grid grid-cols-3 gap-1.5 text-center">
+        <div class="bg-slate-800/80 border border-white/10 rounded-xl py-1.5 px-1">
+          <div class="text-[10px] text-slate-400">總班級數</div>
+          <div id="stat-classes" class="text-sm font-bold text-white">33 班</div>
+          <div class="text-[9px] text-slate-400">國小30+幼3</div>
+        </div>
+        <div class="bg-slate-800/80 border border-white/10 rounded-xl py-1.5 px-1">
+          <div class="text-[10px] text-slate-400">總椅子數</div>
+          <div id="stat-chairs" class="text-sm font-bold text-amber-300">900 張</div>
+        </div>
+        <div class="bg-slate-800/80 border border-white/10 rounded-xl py-1.5 px-1">
+          <div class="text-[10px] text-slate-400">班寬 / 走道</div>
+          <div class="text-sm font-bold text-sky-300">3.0 / 0.5m</div>
+        </div>
+      </div>
+
+      <!-- 拖曳排位模式切換 -->
+      <button
+        id="btn-toggle-drag"
+        type="button"
+        class="mt-2.5 w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-100 active:scale-[0.98] transition"
+      >
+        <span id="drag-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <span id="drag-btn-text">開啟拖曳排位模式</span>
+      </button>
+    </div>
+
+    <!-- 搜尋與年級篩選 -->
+    <div class="p-3 border-b border-white/10 shrink-0 space-y-2">
+      <div class="relative">
+        <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z" />
+        </svg>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="搜尋班號（如 幼1、302、六年級）..."
+          class="w-full bg-slate-800/90 border border-white/15 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-violet-400"
+        />
+      </div>
+      <div id="grade-filters" class="flex flex-wrap gap-1"></div>
+    </div>
+
+    <!-- 班級列表 -->
+    <div id="class-list" class="flex-1 overflow-y-auto custom-scroll p-2 space-y-1"></div>
+
+    <!-- 底部資料操作列 -->
+    <div class="p-2.5 border-t border-white/10 shrink-0 grid grid-cols-3 gap-1.5">
+      <button id="btn-export-json" type="button" class="py-1.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-[11px] font-semibold text-slate-200 transition">匯出 JSON</button>
+      <button id="btn-import-json" type="button" class="py-1.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-[11px] font-semibold text-slate-200 transition">匯入 JSON</button>
+      <button id="btn-reset-default" type="button" class="py-1.5 px-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-500/30 text-[11px] font-semibold text-rose-200 transition">恢復預設</button>
+    </div>
+  </aside>
+
+  <!-- 右下角班級屬性編輯卡（點選班級後顯示） -->
+  <div
+    id="editor-card"
+    class="fixed bottom-3 right-3 z-20 w-[calc(100vw-1.5rem)] max-w-[310px] bg-slate-900/95 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl p-3.5 hidden"
+  >
+    <div class="flex items-start justify-between gap-2 mb-2.5">
+      <div class="flex items-center gap-2">
+        <span id="ed-color-dot" class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/40"></span>
+        <div>
+          <h2 id="ed-heading" class="text-sm font-bold text-white">編輯班級休息區</h2>
+          <p id="ed-footprint" class="text-[11px] text-slate-300 font-mono">3.0m × 5.25m｜28 張椅</p>
+        </div>
+      </div>
+      <button id="btn-close-editor" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition" title="關閉編輯卡">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="space-y-2.5 text-xs">
+      <!-- 班號與年級 -->
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label for="ed-name" class="block text-[11px] text-slate-400 mb-1">班級名稱</label>
+          <input id="ed-name" type="text" maxlength="10" class="w-full bg-slate-800 border border-white/15 rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-violet-400" />
+        </div>
+        <div>
+          <label for="ed-grade" class="block text-[11px] text-slate-400 mb-1">年級分色</label>
+          <select id="ed-grade" class="w-full bg-slate-800 border border-white/15 rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-violet-400">
+            <option value="0">幼兒園（粉紅）</option>
+            <option value="1">一年級（亮紅）</option>
+            <option value="2">二年級（亮橘）</option>
+            <option value="3">三年級（暖黃）</option>
+            <option value="4">四年級（翠綠）</option>
+            <option value="5">五年級（天藍）</option>
+            <option value="6">六年級（亮紫）</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 橫向排面數（可單獨調整各班排面） -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] text-slate-400">橫向排面數（每張椅寬 50cm）</span>
+          <span id="ed-cols-val" class="font-mono font-bold text-emerald-300">4 排面（寬 3.0m）</span>
+        </div>
+        <input id="ed-cols" type="range" min="2" max="6" step="1" value="4" class="w-full h-1.5 bg-slate-700 rounded-lg accent-emerald-400 cursor-pointer" />
+      </div>
+
+      <!-- 前後排數 -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] text-slate-400">前後排數（每排深度 75cm）</span>
+          <span id="ed-rows-val" class="font-mono font-bold text-amber-300">7 排（28 張）</span>
+        </div>
+        <input id="ed-rows" type="range" min="4" max="9" step="1" value="7" class="w-full h-1.5 bg-slate-700 rounded-lg accent-amber-400 cursor-pointer" />
+      </div>
+
+      <!-- 朝向角度 -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] text-slate-400">椅子朝向角度</span>
+          <span id="ed-rot-val" class="font-mono font-bold text-sky-300">0°</span>
+        </div>
+        <input id="ed-rot" type="range" min="0" max="355" step="5" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg accent-sky-400 cursor-pointer" />
+      </div>
+
+      <!-- 快捷朝向與座標 -->
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="btn-face-center" type="button" class="flex-1 py-1.5 px-2.5 rounded-xl bg-violet-600/80 hover:bg-violet-500 text-white text-[11px] font-semibold transition">面向操場中心</button>
+        <span id="ed-coords" class="text-[10px] font-mono text-slate-400 shrink-0">X:0.0 Z:0.0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 匯出 / 匯入 / 重置 彈窗（取代 alert/confirm） -->
+  <div id="modal-backdrop" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-white/15 rounded-2xl shadow-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-sm font-bold text-white">提示</h3>
+        <button id="modal-close" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">✕</button>
+      </div>
+      <p id="modal-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+      <textarea id="modal-textarea" rows="7" class="w-full bg-slate-950 border border-white/15 rounded-xl p-2.5 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-violet-400 hidden"></textarea>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="modal-cancel" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">取消</button>
+        <button id="modal-action" type="button" class="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white transition">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 border border-violet-400/40 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <!-- 載入遮罩 -->
+  <div id="loading-overlay" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center transition-opacity duration-500">
+    <div class="w-12 h-12 rounded-2xl border-4 border-violet-500/30 border-t-violet-400 animate-spin mb-4"></div>
+    <p class="text-sm font-medium text-slate-200 tracking-wide">正在建立 1:1 操場與 33 班椅子陣列...</p>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+    // =========================================================================
+    // 1. 常數與真實比例尺規格（1 Three.js unit = 1 公尺）
+    //    依據現場實測數據 1:1 精準校正
+    // =========================================================================
+    const STORAGE_KEY = 'playground_seating_33_v6';
+
+    // 椅子與班級排面規格
+    const CLASS_WIDTH = 3.00;      // 預設 4 排面單班保留寬度 3.0m
+    const AISLE_WIDTH = 0.50;      // 兩班間走道寬度 0.5m（中心距 3.5m）
+    const CHAIR_WIDTH = 0.50;      // 椅寬 50cm
+    const CHAIR_DEPTH = 0.45;      // 椅深 45cm
+    const SEAT_HEIGHT = 0.45;      // 椅面高 45cm
+    const BACK_HEIGHT = 0.78;      // 椅背高 78cm
+    const DEFAULT_COLS = 4;        // 預設 4 排面
+    const COL_SPACING = 0.70;      // 排面中心距 70cm（椅寬 50cm + 間隙 20cm）
+    const ROW_SPACING = 0.75;      // 前後排間距 75cm
+
+    // 取得班級排面數（相容舊存檔）與動態佔地寬度（4排面=3.0m、3排面=2.3m、5排面=3.7m）
+    function getClassCols(cls) {
+      return cls.cols || DEFAULT_COLS;
+    }
+    function getClassWidth(cols) {
+      return Number((cols * COL_SPACING + 0.20).toFixed(2));
+    }
+
+    // 操場實測 1:1 尺寸常數（中央草皮 58.4m × 29.2m、6 道總寬 7.3m、直線跑道 89.5m）
+    const R_IN = 14.6;               // 中央草皮半寬（29.2 / 2）
+    const HALF_STRAIGHT = 14.6;      // 中央草皮半直道長（(58.4 - 29.2) / 2）
+    const LANE_W = 7.3 / 6;          // 單道寬度（6 道總寬 7.3m）
+    const R_OUT6 = R_IN + 6 * LANE_W; // 第 6 道最外緣半徑（21.9m）
+    const STRAIGHT_Z_MIN = -46.5;    // 左側直線跑道遠端起點（射箭棚前）
+    const STRAIGHT_Z_MAX = 43.0;     // 左側直線跑道近端終點（總長 89.5m）
+
+    // 四側跑道最外緣至障礙物實測淨空深度（公尺）
+    const CLEAR_NEAR = 9.3;          // 近端（紅磚校舍花台／階梯）
+    const CLEAR_LEFT = 10.5;         // 左側（綠頂校舍）
+    const CLEAR_FAR = 5.7;           // 遠端（彩繪圍牆）
+    const CLEAR_RIGHT = 12.5;        // 右側（體能區圍牆）
+
+    // 新竹市香山區經緯度與場景方位（遠端 -Z = 243° 西南，正北 0° 位於畫面右下角）
+    const SITE_LAT = 24.7889;        // 北緯 24°47'20"
+    const SITE_LON = 120.9267;       // 東經 120°55'36"
+    const TIMEZONE_OFFSET = 8;       // UTC+8
+    const FAR_END_AZIMUTH = 243;     // 場景 -Z 軸對應地理方位角
+
+    // 年級分色設定（幼兒園 + 一至六年級）
+    const GRADE_CONFIG = {
+      0: { label: '幼兒園', color: '#f472b6', textDark: false },
+      1: { label: '一年級', color: '#ef4444', textDark: false },
+      2: { label: '二年級', color: '#f97316', textDark: false },
+      3: { label: '三年級', color: '#eab308', textDark: true },
+      4: { label: '四年級', color: '#22c55e', textDark: false },
+      5: { label: '五年級', color: '#38bdf8', textDark: true },
+      6: { label: '六年級', color: '#a855f7', textDark: false }
+    };
+
+    // =========================================================================
+    // 2. 預設 33 班（幼兒園 3 班 + 國小 1–6 年級各 5 班）初始排位
+    // =========================================================================
+    function createDefaultClassesData() {
+      const pitch = CLASS_WIDTH + AISLE_WIDTH; // 3.0m 班寬 + 0.5m 走道 = 3.5m 中心距
+      const roster = [
+        { id: '幼1', grade: 0, rows: 5 },
+        { id: '幼2', grade: 0, rows: 5 },
+        { id: '幼3', grade: 0, rows: 5 }
+      ];
+      for (let g = 1; g <= 6; g++) {
+        for (let c = 1; c <= 5; c++) {
+          roster.push({ id: `${g}0${c}`, grade: g, rows: 7 });
+        }
+      }
+
+      const placements = [];
+
+      // (A) 近端紅磚樹蔭區（7 班：幼1–幼3, 101–104）：跑道外緣(+36.5m)至花台(+45.8m)淨空 9.3m
+      for (let i = 0; i < 7; i++) {
+        const x = -7.0 + i * pitch;
+        placements.push({ x: Number(x.toFixed(2)), z: 40.6, rotY: Math.PI });
+      }
+
+      // (B) 左側直道草皮區（10 班：105, 201–205, 301–304）：第6道外緣(-21.9m)至校舍(-32.4m)淨空 10.5m
+      // 避開溜滑梯(z: +9.5..+17.5m，距射箭棚 56m、長 8m)、橘墊與藍墊
+      const leftZs = [20.5, 24.0, 27.5, 31.0, 34.5, 38.0, 41.5, -4.0, -7.5, -11.0];
+      leftZs.forEach((z) => {
+        placements.push({ x: -25.8, z, rotY: Math.PI / 2 });
+      });
+
+      // (C) 遠端彩繪圍牆區（8 班：305, 401–405, 501–502）：跑道外緣(-36.5m)至圍牆(-42.2m)淨空 5.7m
+      for (let i = 0; i < 8; i++) {
+        const x = -7.0 + i * pitch;
+        placements.push({ x: Number(x.toFixed(2)), z: -39.35, rotY: 0 });
+      }
+
+      // (D) 右側林蔭體能區（8 班：503–505, 601–605）：跑道外緣(+21.9m)至圍牆(+34.4m)淨空 12.5m
+      for (let i = 0; i < 8; i++) {
+        const z = 1.5 + i * pitch;
+        placements.push({ x: 25.8, z: Number(z.toFixed(2)), rotY: -Math.PI / 2 });
+      }
+
+      return roster.map((r, idx) => ({
+        uid: `cls_${idx + 1}`,
+        name: r.id,
+        grade: r.grade,
+        x: placements[idx].x,
+        z: placements[idx].z,
+        rotY: placements[idx].rotY,
+        cols: DEFAULT_COLS,
+        rows: r.rows
+      }));
+    }
+
+    // =========================================================================
+    // 3. 全域狀態
+    // =========================================================================
+    let scene, camera, renderer, controls;
+    let sunLight, hemiLight;
+    let raycaster, pointer;
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+    let classesData = [];
+    let classObjects = new Map();
+    let selectedUid = null;
+    let dragMode = false;
+    let isDraggingClass = false;
+    let dragOffset = new THREE.Vector3();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    let labelsVisible = true;
+    let aislesVisible = true;
+    let activeGradeFilter = 'all';
+    let searchQuery = '';
+    let currentSunHour = 9.5;
+    let currentSunMonth = 12;
+    let sharedAisleTexture = null;
+    let sharedSeatBackGeo = null;
+    let sharedLegsGeo = null;
+
+    // 鏡頭平滑飛行目標
+    let cameraAnim = null;
+    let toastTimer = null;
+
+    // =========================================================================
+    // 4. 建立共用椅子幾何體與 50cm 走道斜紋貼圖
+    // =========================================================================
+    function createChairGeometries() {
+      // 椅面 + 椅背合併幾何體（50cm 寬）
+      const seatGeo = new THREE.BoxGeometry(CHAIR_WIDTH, 0.05, CHAIR_DEPTH);
+      seatGeo.translate(0, SEAT_HEIGHT, 0);
+
+      const backH = BACK_HEIGHT - SEAT_HEIGHT;
+      const backGeo = new THREE.BoxGeometry(CHAIR_WIDTH, backH, 0.05);
+      backGeo.translate(0, SEAT_HEIGHT + backH / 2, -CHAIR_DEPTH / 2 + 0.025);
+
+      sharedSeatBackGeo = mergeGeometries([seatGeo, backGeo], false);
+      seatGeo.dispose();
+      backGeo.dispose();
+
+      // 四支椅腳合併幾何體
+      const legOffsetX = CHAIR_WIDTH / 2 - 0.04;
+      const legOffsetZ = CHAIR_DEPTH / 2 - 0.04;
+      const legCoords = [
+        [-legOffsetX, -legOffsetZ],
+        [legOffsetX, -legOffsetZ],
+        [-legOffsetX, legOffsetZ],
+        [legOffsetX, legOffsetZ]
+      ];
+      const legParts = legCoords.map(([lx, lz]) => {
+        const g = new THREE.BoxGeometry(0.04, SEAT_HEIGHT, 0.04);
+        g.translate(lx, SEAT_HEIGHT / 2, lz);
+        return g;
+      });
+      sharedLegsGeo = mergeGeometries(legParts, false);
+      legParts.forEach((g) => g.dispose());
+
+      // 50cm 走道斜紋虛線貼圖
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+      ctx.fillRect(0, 0, 64, 64);
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-16, 64);
+      ctx.lineTo(64, -16);
+      ctx.moveTo(0, 80);
+      ctx.lineTo(80, 0);
+      ctx.stroke();
+
+      sharedAisleTexture = new THREE.CanvasTexture(canvas);
+      sharedAisleTexture.wrapS = THREE.RepeatWrapping;
+      sharedAisleTexture.wrapT = THREE.RepeatWrapping;
+      sharedAisleTexture.repeat.set(1, 5);
+    }
+
+    // =========================================================================
+    // 7. 真實天文日照陰影計算（新竹香山 24.79°N, 120.93°E，右側 243° 西南）
+    // =========================================================================
+    function computeSolarPosition(localHour, month) {
+      // 取各月中旬（15日）作為代表日序（Day of Year）
+      const monthDays = [0, 15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349];
+      const doy = monthDays[month] || 349;
+      const rad = Math.PI / 180;
+
+      // 太陽赤緯角（Solar Declination）與均時差（Equation of Time）
+      const B = (2 * Math.PI * (doy - 81)) / 365;
+      const eotMinutes = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+      const declDeg = 23.44 * Math.sin((2 * Math.PI * (284 + doy)) / 365);
+      const declRad = declDeg * rad;
+
+      // 經度修正（台灣標準子午線 120°E）計算真太陽時與時角
+      const lstm = 15 * TIMEZONE_OFFSET;
+      const timeCorrectionMin = 4 * (SITE_LON - lstm) + eotMinutes;
+      const trueSolarTime = localHour + timeCorrectionMin / 60;
+      const hourAngleRad = (15 * (trueSolarTime - 12)) * rad;
+      const latRad = SITE_LAT * rad;
+
+      // 太陽仰角（Altitude）
+      const sinAlt =
+        Math.sin(latRad) * Math.sin(declRad) +
+        Math.cos(latRad) * Math.cos(declRad) * Math.cos(hourAngleRad);
+      const altRad = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+      const altDeg = altRad / rad;
+
+      // 太陽方位角（Azimuth，正北 0° 順時針起算：東 90°、南 180°、西 270°）
+      const cosAz =
+        (Math.sin(declRad) - Math.sin(altRad) * Math.sin(latRad)) /
+        (Math.max(0.0001, Math.cos(altRad) * Math.cos(latRad)));
+      let azDeg = Math.acos(Math.max(-1, Math.min(1, cosAz))) / rad;
+      if (hourAngleRad > 0) azDeg = 360 - azDeg;
+
+      return { azimuthDeg: azDeg, altitudeDeg: altDeg };
+    }
+
+    function updateSunPosition(hour = currentSunHour, month = currentSunMonth) {
+      currentSunHour = hour;
+      currentSunMonth = month;
+
+      const hh = Math.floor(hour);
+      const mm = Math.round((hour - hh) * 60);
+      document.getElementById('sun-time-label').textContent =
+        `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+
+      const { azimuthDeg, altitudeDeg } = computeSolarPosition(hour, month);
+      const anglesEl = document.getElementById('sun-angles');
+      if (anglesEl) {
+        anglesEl.textContent =
+          altitudeDeg <= 0
+            ? `日落後（方位 ${Math.round(azimuthDeg)}°）`
+            : `方位 ${Math.round(azimuthDeg)}° 仰角 ${Math.round(altitudeDeg)}°`;
+      }
+
+      // 將真實地理方位角映射至 3D 場景座標：
+      // 場景 -Z（上方）= 243° 西南、+X（右側）= 333° 西北、+Z（下方）= 63° 東北、-X（左側）= 153° 東南（正北 0° 在右下角）
+      const deltaRad = ((azimuthDeg - FAR_END_AZIMUTH) * Math.PI) / 180;
+      const clampedAltDeg = Math.max(4, altitudeDeg);
+      const altRad = (clampedAltDeg * Math.PI) / 180;
+      const dist = 92;
+      const horiz = Math.cos(altRad) * dist;
+
+      const sunX = Math.sin(deltaRad) * horiz;
+      const sunY = Math.sin(altRad) * dist;
+      const sunZ = -Math.cos(deltaRad) * horiz;
+
+      sunLight.position.set(sunX, sunY, sunZ);
+
+      // 依太陽仰角調整光線強度與色溫（清晨／傍晚偏暖金，正午偏亮白）
+      const dayFactor = Math.max(0, Math.min(1, altitudeDeg / 55));
+      sunLight.intensity = altitudeDeg <= 0 ? 0.25 : 0.75 + dayFactor * 1.1;
+      sunLight.color.setHSL(0.09 + dayFactor * 0.03, 0.75 - dayFactor * 0.45, 0.78 + dayFactor * 0.18);
+      hemiLight.intensity = altitudeDeg <= 0 ? 0.35 : 0.65 + dayFactor * 0.3;
+
+      // 同步調整天空背景色溫
+      if (scene && scene.background) {
+        const skyColor = new THREE.Color().setHSL(0.57, 0.62, altitudeDeg <= 0 ? 0.25 : 0.56 + dayFactor * 0.16);
+        scene.background.copy(skyColor);
+        if (scene.fog) scene.fog.color.copy(skyColor);
+      }
+    }
+
+    function updateCompassHUD() {
+      const dial = document.getElementById('compass-dial');
+      if (!dial || !camera || !controls) return;
+      const dx = controls.target.x - camera.position.x;
+      const dz = controls.target.z - camera.position.z;
+      // 計算相機目前正前方所對的真實地理方位角（度）
+      const camAzimuthDeg = FAR_END_AZIMUTH + (Math.atan2(dx, -dz) * 180) / Math.PI;
+      dial.style.transform = `rotate(${-camAzimuthDeg}deg)`;
+    }
+
+    // =========================================================================
+    // 5. 建構 1:1 操場 3D 實景環境（依據 10 張實拍照片還原）
+    // =========================================================================
+    function createStadiumShape(radius, halfLen) {
+      const shape = new THREE.Shape();
+      shape.absarc(0, halfLen, radius, 0, Math.PI, false);
+      shape.lineTo(-radius, -halfLen);
+      shape.absarc(0, -halfLen, radius, Math.PI, Math.PI * 2, false);
+      shape.lineTo(radius, halfLen);
+      return shape;
+    }
+
+    function createTree(x, z, scale = 1.0, foliageColor = '#2f6a31') {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22 * scale, 0.34 * scale, 2.4 * scale, 7),
+        new THREE.MeshStandardMaterial({ color: '#5c4033', roughness: 0.9 })
+      );
+      trunk.position.y = 1.2 * scale;
+      trunk.castShadow = true;
+      g.add(trunk);
+
+      const crownMat = new THREE.MeshStandardMaterial({ color: foliageColor, roughness: 0.85 });
+      const blobs = [
+        [0, 3.4, 0, 1.85],
+        [-0.9, 2.9, 0.5, 1.3],
+        [0.9, 3.0, -0.4, 1.35],
+        [0.1, 4.3, 0.2, 1.25]
+      ];
+      blobs.forEach(([bx, by, bz, br]) => {
+        const m = new THREE.Mesh(new THREE.DodecahedronGeometry(br * scale, 1), crownMat);
+        m.position.set(bx * scale, by * scale, bz * scale);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        g.add(m);
+      });
+
+      g.position.set(x, 0, z);
+      scene.add(g);
+    }
+
+    // 校舍前寬冠大榕樹（含多主幹與垂墜氣根）
+    function createBanyanTree(x, z, scale = 1.0) {
+      const g = new THREE.Group();
+      const trunkMat = new THREE.MeshStandardMaterial({ color: '#4a3525', roughness: 0.92 });
+      const rootMat = new THREE.MeshStandardMaterial({ color: '#5c4330', roughness: 0.9 });
+      const canopyMat = new THREE.MeshStandardMaterial({ color: '#1f4f24', roughness: 0.88 });
+      const canopyHighlightMat = new THREE.MeshStandardMaterial({ color: '#2d6a32', roughness: 0.85 });
+
+      // 粗壯主幹
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42 * scale, 0.68 * scale, 2.8 * scale, 8),
+        trunkMat
+      );
+      trunk.position.y = 1.4 * scale;
+      trunk.castShadow = true;
+      g.add(trunk);
+
+      // 垂墜氣根群
+      for (let i = 0; i < 5; i++) {
+        const angle = (i / 5) * Math.PI * 2;
+        const r = 0.75 * scale;
+        const root = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05 * scale, 0.08 * scale, 2.5 * scale, 5),
+          rootMat
+        );
+        root.position.set(Math.cos(angle) * r, 1.25 * scale, Math.sin(angle) * r);
+        root.castShadow = true;
+        g.add(root);
+      }
+
+      // 寬大濃密傘狀樹冠
+      const blobs = [
+        [0, 4.1, 0, 2.9, true],
+        [-1.9, 3.6, 0.7, 2.1, false],
+        [2.0, 3.7, -0.5, 2.2, false],
+        [0.4, 3.5, 1.6, 1.9, true],
+        [-0.6, 3.6, -1.6, 1.9, false],
+        [0.2, 5.2, 0.1, 2.0, true]
+      ];
+      blobs.forEach(([bx, by, bz, br, isLight]) => {
+        const m = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(br * scale, 1),
+          isLight ? canopyHighlightMat : canopyMat
+        );
+        m.position.set(bx * scale, by * scale, bz * scale);
+        m.scale.set(1.15, 0.82, 1.15);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        g.add(m);
+      });
+
+      g.position.set(x, 0, z);
+      scene.add(g);
+    }
+
+    // 繪製彎道旁藍橘色彩繪遊戲地墊貼圖
+    function createBlueOrangePadTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 512, 256);
+
+      // 外層天藍色不規則圓弧地墊
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(256, 132, 232, 92, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 內層淺藍流線波紋
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      ctx.ellipse(175, 140, 115, 58, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 暖橘黃色圓形與弧形彩繪圖案
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.ellipse(330, 126, 95, 54, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(380, 122, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.ellipse(256, 132, 224, 84, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // 繪製紅磚校舍二樓白色格柵長窗貼圖
+    function createLouverWindowTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 0, 512, 128);
+
+      // 上下混凝土框線
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, 0, 512, 14);
+      ctx.fillRect(0, 114, 512, 14);
+
+      // 密集垂直白色格柵窗框
+      ctx.fillStyle = '#e2e8f0';
+      for (let x = 8; x < 512; x += 16) {
+        ctx.fillRect(x, 14, 4, 100);
+      }
+      ctx.fillRect(0, 60, 512, 5);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.repeat.set(2, 1);
+      return tex;
+    }
+
+    function buildPlaygroundEnvironment() {
+      // 1. 基底大地坪
+      const baseGround = new THREE.Mesh(
+        new THREE.PlaneGeometry(240, 240),
+        new THREE.MeshStandardMaterial({ color: '#8a9470', roughness: 0.95 })
+      );
+      baseGround.rotation.x = -Math.PI / 2;
+      baseGround.position.y = -0.05;
+      baseGround.receiveShadow = true;
+      scene.add(baseGround);
+
+      // 操場外圍人工草皮與礫石廣場（依四側實測淨空深度建構）
+      const leftTurf = new THREE.Mesh(
+        new THREE.PlaneGeometry(CLEAR_LEFT, 96),
+        new THREE.MeshStandardMaterial({ color: '#3b7a3e', roughness: 0.9 })
+      );
+      leftTurf.rotation.x = -Math.PI / 2;
+      leftTurf.position.set(-(R_OUT6 + CLEAR_LEFT / 2), -0.015, -2);
+      leftTurf.receiveShadow = true;
+      scene.add(leftTurf);
+
+      const farTurf = new THREE.Mesh(
+        new THREE.PlaneGeometry(68, CLEAR_FAR + 2),
+        new THREE.MeshStandardMaterial({ color: '#4c8647', roughness: 0.9 })
+      );
+      farTurf.rotation.x = -Math.PI / 2;
+      farTurf.position.set(2, -0.015, -(HALF_STRAIGHT + R_OUT6 + CLEAR_FAR / 2));
+      farTurf.receiveShadow = true;
+      scene.add(farTurf);
+
+      const rightTurf = new THREE.Mesh(
+        new THREE.PlaneGeometry(CLEAR_RIGHT, 84),
+        new THREE.MeshStandardMaterial({ color: '#4b8347', roughness: 0.9 })
+      );
+      rightTurf.rotation.x = -Math.PI / 2;
+      rightTurf.position.set(R_OUT6 + CLEAR_RIGHT / 2, -0.015, 0);
+      rightTurf.receiveShadow = true;
+      scene.add(rightTurf);
+
+      const southGravel = new THREE.Mesh(
+        new THREE.PlaneGeometry(76, CLEAR_NEAR + 8),
+        new THREE.MeshStandardMaterial({ color: '#b8aa8f', roughness: 0.96 })
+      );
+      southGravel.rotation.x = -Math.PI / 2;
+      southGravel.position.set(4, -0.015, HALF_STRAIGHT + R_OUT6 + CLEAR_NEAR / 2);
+      southGravel.receiveShadow = true;
+      scene.add(southGravel);
+
+      // 右近端彎道旁藍橘色彩繪遊戲地墊（紅磚右塔與樹林前方）
+      const blueOrangePad = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.8, 4.2),
+        new THREE.MeshBasicMaterial({
+          map: createBlueOrangePadTexture(),
+          transparent: true,
+          opacity: 0.95
+        })
+      );
+      blueOrangePad.rotation.x = -Math.PI / 2;
+      blueOrangePad.position.set(17.5, 0.01, HALF_STRAIGHT + R_OUT6 + 3.2);
+      scene.add(blueOrangePad);
+
+      // 2. 紫色 PU 跑道材質、中央草皮（58.4m × 29.2m）與 6 道環形跑道（總寬 7.3m）
+      const trackMat = new THREE.MeshStandardMaterial({ color: '#7871a6', roughness: 0.85 });
+
+      const innerGrassGeo = new THREE.ShapeGeometry(createStadiumShape(R_IN, HALF_STRAIGHT), 48);
+      const innerGrass = new THREE.Mesh(
+        innerGrassGeo,
+        new THREE.MeshStandardMaterial({ color: '#6b8e4e', roughness: 0.92 })
+      );
+      innerGrass.rotation.x = -Math.PI / 2;
+      innerGrass.position.y = 0.008;
+      innerGrass.receiveShadow = true;
+      scene.add(innerGrass);
+
+      const ovalShape = createStadiumShape(R_OUT6, HALF_STRAIGHT);
+      const ovalHole = createStadiumShape(R_IN, HALF_STRAIGHT);
+      ovalShape.holes.push(ovalHole);
+      const ovalTrack = new THREE.Mesh(new THREE.ShapeGeometry(ovalShape, 48), trackMat);
+      ovalTrack.rotation.x = -Math.PI / 2;
+      ovalTrack.position.y = 0.004;
+      ovalTrack.receiveShadow = true;
+      scene.add(ovalTrack);
+
+      // 左側延伸 6 道直線跑道（實測總長 89.5m，z: -46.5 .. +43.0）
+      const sixLaneWidth = 6 * LANE_W;
+      const straightCenterX = -(R_IN + 3 * LANE_W); // 精準對齊 1~6 道
+      const straightLen = STRAIGHT_Z_MAX - STRAIGHT_Z_MIN;
+      const straightCenterZ = (STRAIGHT_Z_MAX + STRAIGHT_Z_MIN) / 2;
+      const straightTrack = new THREE.Mesh(
+        new THREE.PlaneGeometry(sixLaneWidth, straightLen),
+        trackMat
+      );
+      straightTrack.rotation.x = -Math.PI / 2;
+      straightTrack.position.set(straightCenterX, 0.005, straightCenterZ);
+      straightTrack.receiveShadow = true;
+      scene.add(straightTrack);
+
+      // 跑道白色分道線材質（6 道環形 + 6 道直線，並供籃球場共用）
+      const lineMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.88 });
+
+      // 繪製 6 道環形白色分道線（共 7 條線）
+      for (let i = 0; i <= 6; i++) {
+        const r = R_IN + i * LANE_W;
+        const pts2D = createStadiumShape(r, HALF_STRAIGHT).getPoints(96);
+        const pts3D = pts2D.map((p) => new THREE.Vector3(p.x, 0.014, -p.y));
+        const loopLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts3D), lineMat);
+        scene.add(loopLine);
+      }
+
+      // 繪製左側 6 道直線白色分道線（共 7 條線）
+      for (let i = 0; i <= 6; i++) {
+        const lx = -(R_IN + i * LANE_W);
+        const pts = [
+          new THREE.Vector3(lx, 0.015, STRAIGHT_Z_MIN),
+          new THREE.Vector3(lx, 0.015, STRAIGHT_Z_MAX)
+        ];
+        const sLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat);
+        scene.add(sLine);
+      }
+
+      // 3. 左側設施（依實測距離校正：距射箭棚前 56m 處為長 8m 的攀爬山丘溜滑梯）
+      const slideStartZ = STRAIGHT_Z_MIN + 56.0; // -46.5 + 56 = +9.5m
+      const slideLength = 8.0;                   // 總長 8.0m (z: +9.5 .. +17.5m)
+      const slideCenterZ = slideStartZ + slideLength / 2; // +13.5m
+
+      const hillGroup = new THREE.Group();
+      const hillBase = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 2.2, 4.4),
+        new THREE.MeshStandardMaterial({ color: '#1f6f3d', roughness: 0.85 })
+      );
+      hillBase.position.set(0, 1.1, -1.8);
+      hillBase.castShadow = true;
+      hillBase.receiveShadow = true;
+      hillGroup.add(hillBase);
+
+      const rail = new THREE.Mesh(
+        new THREE.BoxGeometry(4.0, 0.7, 3.8),
+        new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.5, wireframe: true })
+      );
+      rail.position.set(0, 2.55, -1.8);
+      hillGroup.add(rail);
+
+      [-0.75, 0.75].forEach((offsetX) => {
+        const slide = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 0.16, 4.2),
+          new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.35 })
+        );
+        slide.position.set(offsetX, 1.1, 2.1);
+        slide.rotation.x = 0.48;
+        slide.castShadow = true;
+        hillGroup.add(slide);
+      });
+      hillGroup.position.set(-27.2, 0, slideCenterZ);
+      scene.add(hillGroup);
+
+      // 橘色安全軟墊（緊鄰攀爬山丘遠端）
+      const orangeMat = new THREE.Mesh(
+        new THREE.BoxGeometry(3.8, 0.12, 6.0),
+        new THREE.MeshStandardMaterial({ color: '#eb9563', roughness: 0.85 })
+      );
+      orangeMat.position.set(-27.2, 0.06, slideStartZ - 4.5);
+      orangeMat.receiveShadow = true;
+      scene.add(orangeMat);
+
+      // 天藍色射箭起射地墊
+      const bluePad = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.6, 5.8),
+        new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.7 })
+      );
+      bluePad.rotation.x = -Math.PI / 2;
+      bluePad.position.set(-26.8, 0.015, -18.5);
+      bluePad.receiveShadow = true;
+      scene.add(bluePad);
+
+      // 紫色射箭走道與遠端射箭棚架（棚架前緣對齊直線跑道起點 z = -46.5m）
+      const archRunway = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2, 23),
+        trackMat
+      );
+      archRunway.rotation.x = -Math.PI / 2;
+      archRunway.position.set(-27.5, 0.012, -33.5);
+      scene.add(archRunway);
+
+      const shed = new THREE.Mesh(
+        new THREE.BoxGeometry(8.2, 3.4, 6.0),
+        new THREE.MeshStandardMaterial({ color: '#27272a', roughness: 0.85 })
+      );
+      shed.position.set(-27.5, 1.7, STRAIGHT_Z_MIN - 3.0);
+      shed.castShadow = true;
+      shed.receiveShadow = true;
+      scene.add(shed);
+
+      // 射箭場側邊黑色護網
+      const safetyNet = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.1, 4.2),
+        new THREE.MeshBasicMaterial({ color: '#111827', transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+      );
+      safetyNet.scale.x = 280;
+      safetyNet.rotation.y = Math.PI / 2;
+      safetyNet.position.set(-22.4, 2.1, -33);
+      scene.add(safetyNet);
+
+      // 左側綠頂校舍（實測 3 層樓高 ≈ 10.8m；前緣緊鄰左側淨空 10.5m 處 x = -32.4m）
+      const leftWallX = -(R_OUT6 + CLEAR_LEFT); // -32.4m
+      const leftBuildingH = 10.8;               // 3 層樓
+      const leftBuilding = new THREE.Mesh(
+        new THREE.BoxGeometry(16, leftBuildingH, 92),
+        new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.85 })
+      );
+      leftBuilding.position.set(leftWallX - 8.0, leftBuildingH / 2, 2);
+      leftBuilding.castShadow = true;
+      leftBuilding.receiveShadow = true;
+      scene.add(leftBuilding);
+
+      const leftRoof = new THREE.Mesh(
+        new THREE.BoxGeometry(16.6, 0.85, 92.6),
+        new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.7 })
+      );
+      leftRoof.position.set(leftWallX - 8.0, leftBuildingH + 0.42, 2);
+      leftRoof.castShadow = true;
+      scene.add(leftRoof);
+
+      // 左近端雙面戶外籃球場
+      const courtGroup = new THREE.Group();
+      const courtBase = new THREE.Mesh(
+        new THREE.PlaneGeometry(32, 34),
+        new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.88 })
+      );
+      courtBase.rotation.x = -Math.PI / 2;
+      courtBase.receiveShadow = true;
+      courtGroup.add(courtBase);
+
+      [-7.8, 7.8].forEach((cz) => {
+        const lineRect = new THREE.EdgesGeometry(new THREE.BoxGeometry(28, 0.02, 15));
+        const courtLines = new THREE.LineSegments(lineRect, lineMat);
+        courtLines.position.set(0, 0.03, cz);
+        courtGroup.add(courtLines);
+      });
+      courtGroup.position.set(-41, 0.01, 66);
+      scene.add(courtGroup);
+
+      // 4. 遠端彩繪圍牆（實測淨空 5.7m，位於 z = -42.2m）與 2 座翹翹板
+      const farWallZ = -(HALF_STRAIGHT + R_OUT6 + CLEAR_FAR); // -42.2m
+      const wallColors = ['#5eead4', '#fde68a'];
+      for (let i = 0; i < 11; i++) {
+        const panel = new THREE.Mesh(
+          new THREE.BoxGeometry(5.4, 2.2, 0.35),
+          new THREE.MeshStandardMaterial({ color: wallColors[i % 2], roughness: 0.85 })
+        );
+        panel.position.set(-22 + i * 5.4, 1.1, farWallZ);
+        panel.castShadow = true;
+        panel.receiveShadow = true;
+        scene.add(panel);
+      }
+
+      [-8, 7].forEach((sx) => {
+        const seesaw = new THREE.Group();
+        const pivot = new THREE.Mesh(
+          new THREE.ConeGeometry(0.35, 0.65, 4),
+          new THREE.MeshStandardMaterial({ color: '#64748b' })
+        );
+        pivot.position.y = 0.32;
+        seesaw.add(pivot);
+        const plank = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 0.1, 0.28),
+          new THREE.MeshStandardMaterial({ color: '#78350f' })
+        );
+        plank.position.y = 0.65;
+        plank.rotation.z = 0.12;
+        seesaw.add(plank);
+        seesaw.position.set(sx, 0, farWallZ + 1.1);
+        scene.add(seesaw);
+      });
+
+      // 5. 右側圍牆（實測淨空 12.5m，位於 x = +34.4m）與體能區設施
+      const rightWallX = R_OUT6 + CLEAR_RIGHT; // +34.4m
+      const rightWall = new THREE.Mesh(
+        new THREE.BoxGeometry(0.35, 2.2, 82),
+        new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.88 })
+      );
+      rightWall.position.set(rightWallX, 1.1, 0);
+      rightWall.castShadow = true;
+      rightWall.receiveShadow = true;
+      scene.add(rightWall);
+
+      [-26, -20.5].forEach((dz) => {
+        const dome = new THREE.Mesh(
+          new THREE.ConeGeometry(2.4, 2.2, 6, 1, true),
+          new THREE.MeshStandardMaterial({ color: '#e2e8f0', wireframe: true })
+        );
+        dome.position.set(30.2, 1.1, dz);
+        scene.add(dome);
+      });
+
+      const monkeyBars = new THREE.Mesh(
+        new THREE.BoxGeometry(2.0, 2.1, 7.5),
+        new THREE.MeshStandardMaterial({ color: '#f59e0b', wireframe: true })
+      );
+      monkeyBars.position.set(30.4, 1.05, -11.5);
+      scene.add(monkeyBars);
+
+      const barMat = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.4 });
+      [1.3, 1.65, 2.0].forEach((h, idx) => {
+        const zOff = -4.5 + idx * 1.9;
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.8, 8), barMat);
+        bar.rotation.x = Math.PI / 2;
+        bar.position.set(30.6, h, zOff);
+        scene.add(bar);
+        [-0.9, 0.9].forEach((pz) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, h, 8), barMat);
+          post.position.set(30.6, h / 2, zOff + pz);
+          post.castShadow = true;
+          scene.add(post);
+        });
+      });
+
+      // 右側周邊社區大樓群（實測約 4 層樓高 ≈ 12.2~13.4m，位於右側圍牆外側）
+      const aptConfigs = [
+        [rightWallX + 6.2, -24, 10.0, 12.4, 12, '#d6cfc2'],
+        [rightWallX + 6.5, -9, 10.5, 13.4, 14, '#cfc7b8'],
+        [rightWallX + 6.5, 9, 10.0, 12.8, 15, '#dad3c5'],
+        [rightWallX + 6.0, 28, 9.8, 12.6, 14, '#d1c9ba']
+      ];
+      aptConfigs.forEach(([ax, az, w, h, d, col]) => {
+        const b = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 })
+        );
+        b.position.set(ax, h / 2, az);
+        b.castShadow = true;
+        b.receiveShadow = true;
+        scene.add(b);
+      });
+
+      // 6. 近端紅磚四塔主校舍（實測 6 層樓高 ≈ 21.0m；花台/階梯前緣距跑道外緣 9.3m，即 z = +45.8m）
+      const planterFrontZ = HALF_STRAIGHT + R_OUT6 + CLEAR_NEAR; // +45.8m
+      const facadeZ = planterFrontZ + 1.8;                       // 主牆前緣 +47.6m
+      const mainHallD = 32;
+      const mainHallCenterZ = facadeZ + mainHallD / 2;           // +63.6m
+      const mainHallH = 21.0;                                    // 6 層樓高
+      const towerH = 24.0;                                       // 四角塔樓高
+
+      const brickMat = new THREE.MeshStandardMaterial({ color: '#a3513e', roughness: 0.86 });
+      const darkBrickMat = new THREE.MeshStandardMaterial({ color: '#7c392a', roughness: 0.9 });
+      const concreteMat = new THREE.MeshStandardMaterial({ color: '#d8dee6', roughness: 0.82 });
+      const darkInteriorMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.95 });
+      const louverMat = new THREE.MeshStandardMaterial({ map: createLouverWindowTexture(), roughness: 0.65 });
+
+      const mainHall = new THREE.Mesh(new THREE.BoxGeometry(34, mainHallH, mainHallD), brickMat);
+      mainHall.position.set(4, mainHallH / 2, mainHallCenterZ);
+      mainHall.castShadow = true;
+      mainHall.receiveShadow = true;
+      scene.add(mainHall);
+
+      // 主樓上方水泥女兒牆與中央挑高屋頂
+      const upperParapet = new THREE.Mesh(new THREE.BoxGeometry(32, 2.2, mainHallD + 0.4), concreteMat);
+      upperParapet.position.set(4, mainHallH - 0.8, mainHallCenterZ);
+      upperParapet.castShadow = true;
+      scene.add(upperParapet);
+
+      const roofPenthouse = new THREE.Mesh(new THREE.BoxGeometry(18.0, 2.8, 20.0), concreteMat);
+      roofPenthouse.position.set(4, mainHallH + 1.4, mainHallCenterZ);
+      roofPenthouse.castShadow = true;
+      scene.add(roofPenthouse);
+
+      // 中高樓層白色垂直格柵長窗帶
+      [10.2, 15.6].forEach((wy) => {
+        const louverStrip = new THREE.Mesh(new THREE.PlaneGeometry(24.5, 2.8), louverMat);
+        louverStrip.rotation.y = Math.PI;
+        louverStrip.position.set(4, wy, facadeZ - 0.08);
+        scene.add(louverStrip);
+      });
+
+      // 一樓雙側入口門洞與白色水泥階梯（階梯前緣精準對齊 planterFrontZ = +45.8m）
+      [-6.5, 14.5].forEach((ex) => {
+        const doorway = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.8, 0.8), darkInteriorMat);
+        doorway.position.set(ex, 2.3, facadeZ - 0.1);
+        scene.add(doorway);
+
+        for (let s = 0; s < 5; s++) {
+          const step = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.24, 0.42), concreteMat);
+          step.position.set(ex, 0.12 + s * 0.22, planterFrontZ + 0.2 + s * 0.34);
+          step.castShadow = true;
+          step.receiveShadow = true;
+          scene.add(step);
+        }
+      });
+
+      // 校舍前方低矮紅磚花台與綠籬（前緣精準位於 z = +45.8m）
+      const planterWall = new THREE.Mesh(new THREE.BoxGeometry(15.5, 1.05, 1.6), darkBrickMat);
+      planterWall.position.set(4, 0.52, planterFrontZ + 0.8);
+      planterWall.castShadow = true;
+      planterWall.receiveShadow = true;
+      scene.add(planterWall);
+
+      const hedge = new THREE.Mesh(
+        new THREE.BoxGeometry(14.8, 0.85, 1.1),
+        new THREE.MeshStandardMaterial({ color: '#235329', roughness: 0.9 })
+      );
+      hedge.position.set(4, 1.35, planterFrontZ + 0.8);
+      hedge.castShadow = true;
+      scene.add(hedge);
+
+      // 四角紅磚塔樓（6 層主樓配 24m 角塔）
+      [
+        [-12.5, facadeZ + 2.8, true],
+        [20.5, facadeZ + 2.8, true],
+        [-12.5, facadeZ + mainHallD - 2.8, false],
+        [20.5, facadeZ + mainHallD - 2.8, false]
+      ].forEach(([tx, tz, isFront]) => {
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(6.8, towerH, 7.2), brickMat);
+        tower.position.set(tx, towerH / 2, tz);
+        tower.castShadow = true;
+        tower.receiveShadow = true;
+        scene.add(tower);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.6, 7.5), concreteMat);
+        cap.position.set(tx, towerH + 0.25, tz);
+        cap.castShadow = true;
+        scene.add(cap);
+
+        if (isFront) {
+          const soffit = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.4, 0.6), darkBrickMat);
+          soffit.position.set(tx, towerH - 3.2, tz - 3.6);
+          scene.add(soffit);
+
+          [3.0, 7.8, 12.6, 17.4].forEach((wy) => {
+            const archWin = new THREE.Mesh(new THREE.CircleGeometry(0.65, 12), darkInteriorMat);
+            archWin.rotation.y = Math.PI;
+            archWin.position.set(tx, wy + 0.5, tz - 3.66);
+            scene.add(archWin);
+            const rectWin = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.1), darkInteriorMat);
+            rectWin.rotation.y = Math.PI;
+            rectWin.position.set(tx, wy, tz - 3.66);
+            scene.add(rectWin);
+          });
+        }
+      });
+
+      // 7. 周邊大樹林蔭（配合實測淨空邊界校正）
+      // 校舍前方濃密大榕樹群（位於花台前緣附近）
+      createBanyanTree(10.5, planterFrontZ - 1.2, 1.32);
+      createBanyanTree(0.5, planterFrontZ - 0.8, 1.28);
+      createBanyanTree(-9.0, planterFrontZ - 1.0, 1.18);
+
+      // 周邊一般林木與右側濃密林蔭樹群
+      const treeCoords = [
+        [-30.8, 26, 1.35, '#2f6a31'], [-30.8, 16, 1.2, '#3a7d3c'], [-30.8, 4, 1.3, '#2f6a31'], [-30.8, -9, 1.25, '#3a7d3c'],
+        [-14, farWallZ - 2.8, 1.4, '#2f6a31'], [-3, farWallZ - 2.8, 1.35, '#3a7d3c'], [9, farWallZ - 2.8, 1.45, '#2f6a31'], [20, farWallZ - 1.5, 1.4, '#3a7d3c'],
+        [32.2, 10, 1.55, '#3a7d3c'], [32.2, 20, 1.65, '#2d6a32'], [31.5, 30, 1.65, '#3a7d3c'],
+        [30.5, 38.5, 1.6, '#59783e'], [26.5, 41.5, 1.4, '#59783e'], [22.8, 43.5, 1.25, '#7c6f44'], [19.2, 44.5, 1.15, '#8a5d3b']
+      ];
+      treeCoords.forEach(([tx, tz, ts, col]) => {
+        createTree(tx, tz, ts, col);
+      });
+    }
+
+    // =========================================================================
+    // 6. 36 班椅子休息區 3D 建構與重繪（InstancedMesh）
+    // =========================================================================
+    function buildOrUpdateClassMesh(cls) {
+      let obj = classObjects.get(cls.uid);
+      const gradeInfo = GRADE_CONFIG[cls.grade] || GRADE_CONFIG[1];
+      const cols = getClassCols(cls);
+      const totalWidth = getClassWidth(cols);
+      const totalDepth = cls.rows * ROW_SPACING;
+      const totalChairs = cols * cls.rows;
+      if (!obj) {
+        const group = new THREE.Group();
+        group.userData = { uid: cls.uid };
+        scene.add(group);
+
+        const labelEl = document.createElement('button');
+        labelEl.type = 'button';
+        labelEl.className = 'class-label px-2 py-0.5 rounded-lg text-[11px] font-bold shadow-lg border border-black/30 whitespace-nowrap';
+        labelEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectClass(cls.uid, true);
+        });
+        document.getElementById('labels-layer').appendChild(labelEl);
+
+        obj = { group, labelEl };
+        classObjects.set(cls.uid, obj);
+      }
+
+      // 清除舊子物件並釋放資源
+      while (obj.group.children.length > 0) {
+        const child = obj.group.children[0];
+        obj.group.remove(child);
+        if (child.geometry && child.geometry !== sharedSeatBackGeo && child.geometry !== sharedLegsGeo) {
+          child.geometry.dispose();
+        }
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+          else child.material.dispose();
+        }
+      }
+
+      // 1. 精準 3.0m 寬班級佔地底框
+      const padGeo = new THREE.PlaneGeometry(totalWidth, totalDepth + 0.16);
+      const padMat = new THREE.MeshBasicMaterial({
+        color: gradeInfo.color,
+        transparent: true,
+        opacity: selectedUid === cls.uid ? 0.42 : 0.20,
+        side: THREE.DoubleSide
+      });
+      const padMesh = new THREE.Mesh(padGeo, padMat);
+      padMesh.rotation.x = -Math.PI / 2;
+      padMesh.position.y = 0.03;
+      obj.group.add(padMesh);
+
+      // 外框線
+      const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(totalWidth, 0.02, totalDepth + 0.16));
+      const borderMat = new THREE.LineBasicMaterial({
+        color: selectedUid === cls.uid ? '#ffffff' : gradeInfo.color,
+        transparent: true,
+        opacity: selectedUid === cls.uid ? 1.0 : 0.88
+      });
+      const borderLine = new THREE.LineSegments(edges, borderMat);
+      borderLine.position.y = 0.05;
+      obj.group.add(borderLine);
+
+      // 1.5 右側 0.5m（50cm）班級間走道標線
+      const aisleGeo = new THREE.PlaneGeometry(AISLE_WIDTH, totalDepth + 0.16);
+      const aisleMat = new THREE.MeshBasicMaterial({
+        map: sharedAisleTexture,
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const aisleMesh = new THREE.Mesh(aisleGeo, aisleMat);
+      aisleMesh.rotation.x = -Math.PI / 2;
+      aisleMesh.position.set(totalWidth / 2 + AISLE_WIDTH / 2, 0.035, 0);
+      aisleMesh.visible = aislesVisible;
+      obj.group.add(aisleMesh);
+
+      // 2. InstancedMesh 繪製椅子（4 排面均勻分佈於 3.0m 內）
+      const seatMat = new THREE.MeshStandardMaterial({ color: gradeInfo.color, roughness: 0.55, metalness: 0.05 });
+      const legMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.4, metalness: 0.65 });
+
+      const seatMesh = new THREE.InstancedMesh(sharedSeatBackGeo, seatMat, totalChairs);
+      const legMesh = new THREE.InstancedMesh(sharedLegsGeo, legMat, totalChairs);
+      seatMesh.castShadow = true;
+      seatMesh.receiveShadow = true;
+      legMesh.castShadow = true;
+
+      const dummy = new THREE.Object3D();
+      let idx = 0;
+      const startZ = -((cls.rows - 1) * ROW_SPACING) / 2;
+
+      for (let r = 0; r < cls.rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const colX = (c - (cols - 1) / 2) * COL_SPACING;
+          dummy.position.set(colX, 0, startZ + r * ROW_SPACING);
+          dummy.rotation.set(0, 0, 0);
+          dummy.updateMatrix();
+          seatMesh.setMatrixAt(idx, dummy.matrix);
+          legMesh.setMatrixAt(idx, dummy.matrix);
+          idx++;
+        }
+      }
+      seatMesh.instanceMatrix.needsUpdate = true;
+      legMesh.instanceMatrix.needsUpdate = true;
+      obj.group.add(seatMesh);
+      obj.group.add(legMesh);
+
+      // 3. 隱形互動碰撞盒
+      const hitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(totalWidth, 1.2, totalDepth + 0.2),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitBox.position.y = 0.6;
+      hitBox.userData = { uid: cls.uid };
+      obj.group.add(hitBox);
+
+      // 更新位置與朝向
+      obj.group.position.set(cls.x, 0, cls.z);
+      obj.group.rotation.y = cls.rotY;
+
+      // 更新懸浮班級牌樣式
+      obj.labelEl.textContent = cls.name;
+      obj.labelEl.style.backgroundColor = gradeInfo.color;
+      obj.labelEl.style.color = gradeInfo.textDark ? '#0f172a' : '#ffffff';
+      if (selectedUid === cls.uid) {
+        obj.labelEl.classList.add('selected-label', 'ring-2', 'ring-white');
+      } else {
+        obj.labelEl.classList.remove('selected-label', 'ring-2', 'ring-white');
+      }
+
+      obj.aisleMesh = aisleMesh;
+      obj.padMesh = padMesh;
+      obj.borderLine = borderLine;
+      obj.hitBox = hitBox;
+    }
+
+    function rebuildAllClasses() {
+      for (const obj of classObjects.values()) {
+        scene.remove(obj.group);
+        obj.labelEl.remove();
+      }
+      classObjects.clear();
+      classesData.forEach((cls) => buildOrUpdateClassMesh(cls));
+      updateStatsUI();
+      renderClassList();
+    }
+
+    // =========================================================================
+    // 8. UI 互動、班級選取與編輯卡
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(classesData));
+      } catch {
+        // 忽略無痕或儲存限制
+      }
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch {
+        // 解析失敗則退回預設值
+      }
+      return createDefaultClassesData();
+    }
+
+    function updateStatsUI() {
+      const totalClasses = classesData.length;
+      const totalChairs = classesData.reduce((acc, c) => acc + c.rows * getClassCols(c), 0);
+      document.getElementById('stat-classes').textContent = `${totalClasses} 班`;
+      document.getElementById('stat-chairs').textContent = `${totalChairs} 張`;
+    }
+
+    function buildGradeFilterButtons() {
+      const wrap = document.getElementById('grade-filters');
+      wrap.innerHTML = '';
+      const items = [
+        { key: 'all', text: '全部', color: '#8b5cf6' },
+        { key: '0', text: '幼兒園', color: GRADE_CONFIG[0].color },
+        { key: '1', text: '1年', color: GRADE_CONFIG[1].color },
+        { key: '2', text: '2年', color: GRADE_CONFIG[2].color },
+        { key: '3', text: '3年', color: GRADE_CONFIG[3].color },
+        { key: '4', text: '4年', color: GRADE_CONFIG[4].color },
+        { key: '5', text: '5年', color: GRADE_CONFIG[5].color },
+        { key: '6', text: '6年', color: GRADE_CONFIG[6].color }
+      ];
+      items.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = activeGradeFilter === item.key;
+        btn.className = `px-2 py-0.5 rounded-lg text-[11px] font-semibold border transition ${
+          isActive
+            ? 'text-white border-white/60 shadow'
+            : 'bg-slate-800/80 text-slate-300 border-white/10 hover:bg-slate-700'
+        }`;
+        if (isActive) btn.style.backgroundColor = item.color;
+        btn.textContent = item.text;
+        btn.addEventListener('click', () => {
+          activeGradeFilter = item.key;
+          buildGradeFilterButtons();
+          renderClassList();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderClassList() {
+      const listEl = document.getElementById('class-list');
+      listEl.innerHTML = '';
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = classesData.filter((cls) => {
+        if (activeGradeFilter !== 'all' && String(cls.grade) !== activeGradeFilter) return false;
+        if (!q) return true;
+        const gLabel = (GRADE_CONFIG[cls.grade]?.label || '').toLowerCase();
+        return cls.name.toLowerCase().includes(q) || gLabel.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">找不到符合的班級</div>';
+        return;
+      }
+
+      filtered.forEach((cls) => {
+        const gInfo = GRADE_CONFIG[cls.grade] || GRADE_CONFIG[1];
+        const isSel = selectedUid === cls.uid;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left transition border ${
+          isSel
+            ? 'bg-violet-600/30 border-violet-400/70 text-white'
+            : 'bg-slate-800/50 border-transparent hover:bg-slate-800 text-slate-200'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${gInfo.color}"></span>
+            <span class="text-xs font-bold truncate">${cls.name}</span>
+            <span class="text-[10px] text-slate-400">${gInfo.label}</span>
+          </div>
+          <span class="text-[11px] font-mono text-amber-300 shrink-0">${getClassCols(cls)}×${cls.rows}・${cls.rows * getClassCols(cls)}張</span>
+        `;
+        btn.addEventListener('click', () => selectClass(cls.uid, true));
+        listEl.appendChild(btn);
+      });
+    }
+
+    function openEditorCard(cls) {
+      const card = document.getElementById('editor-card');
+      const gInfo = GRADE_CONFIG[cls.grade] || GRADE_CONFIG[1];
+      const cols = getClassCols(cls);
+      const widthNum = getClassWidth(cols);
+      const width = widthNum.toFixed(2);
+      const depth = (cls.rows * ROW_SPACING).toFixed(2);
+      const chairs = cls.rows * cols;
+      const deg = ((Math.round((cls.rotY * 180) / Math.PI) % 360) + 360) % 360;
+
+      document.getElementById('ed-color-dot').style.backgroundColor = gInfo.color;
+      document.getElementById('ed-heading').textContent = `${cls.name} 班休息區`;
+      document.getElementById('ed-footprint').textContent = `${width}m × ${depth}m（含走道${(widthNum + AISLE_WIDTH).toFixed(2)}m）｜${chairs} 張椅`;
+      document.getElementById('ed-name').value = cls.name;
+      document.getElementById('ed-grade').value = String(cls.grade);
+      document.getElementById('ed-cols').value = String(cols);
+      document.getElementById('ed-cols-val').textContent = `${cols} 排面（寬 ${width}m）`;
+      document.getElementById('ed-rows').value = String(cls.rows);
+      document.getElementById('ed-rows-val').textContent = `${cls.rows} 排（${chairs} 張）`;
+      document.getElementById('ed-rot').value = String(deg);
+      document.getElementById('ed-rot-val').textContent = `${deg}°`;
+      document.getElementById('ed-coords').textContent = `X:${cls.x.toFixed(1)} Z:${cls.z.toFixed(1)}`;
+      card.classList.remove('hidden');
+    }
+
+    function closeEditorCard() {
+      document.getElementById('editor-card').classList.add('hidden');
+    }
+
+    function flyCameraTo(targetPos, camPos) {
+      cameraAnim = {
+        startTime: performance.now(),
+        duration: 650,
+        fromCam: camera.position.clone(),
+        toCam: camPos.clone(),
+        fromTarget: controls.target.clone(),
+        toTarget: targetPos.clone()
+      };
+    }
+
+    function selectClass(uid, fly = false) {
+      const prevUid = selectedUid;
+      selectedUid = uid;
+
+      if (prevUid && prevUid !== uid) {
+        const prevCls = classesData.find((c) => c.uid === prevUid);
+        if (prevCls) buildOrUpdateClassMesh(prevCls);
+      }
+
+      const cls = classesData.find((c) => c.uid === uid);
+      if (!cls) return;
+      buildOrUpdateClassMesh(cls);
+      openEditorCard(cls);
+      renderClassList();
+
+      if (fly) {
+        const target = new THREE.Vector3(cls.x, 0.5, cls.z);
+        const offsetDir = new THREE.Vector3(cls.x, 0, cls.z).normalize();
+        if (offsetDir.lengthSq() < 0.01) offsetDir.set(0, 0, 1);
+        const camPos = target.clone().addScaledVector(offsetDir, 12).add(new THREE.Vector3(0, 11, 0));
+        flyCameraTo(target, camPos);
+      }
+    }
+
+    // =========================================================================
+    // 9. 指標射線偵測與拖曳排位互動
+    // =========================================================================
+    function updatePointerFromEvent(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function getHitClassUid() {
+      raycaster.setFromCamera(pointer, camera);
+      const hitBoxes = [];
+      for (const obj of classObjects.values()) {
+        if (obj.hitBox) hitBoxes.push(obj.hitBox);
+      }
+      const hits = raycaster.intersectObjects(hitBoxes, false);
+      return hits.length > 0 ? hits[0].object.userData.uid : null;
+    }
+
+    function setupPointerEvents() {
+      const dom = renderer.domElement;
+
+      dom.addEventListener('pointerdown', (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        updatePointerFromEvent(e);
+        const hitUid = getHitClassUid();
+
+        if (dragMode && hitUid) {
+          selectClass(hitUid, false);
+          isDraggingClass = true;
+          controls.enabled = false;
+          const cls = classesData.find((c) => c.uid === hitUid);
+          const hitPt = new THREE.Vector3();
+          raycaster.setFromCamera(pointer, camera);
+          if (raycaster.ray.intersectPlane(groundPlane, hitPt) && cls) {
+            dragOffset.set(cls.x - hitPt.x, 0, cls.z - hitPt.z);
+          }
+          dom.style.cursor = 'grabbing';
+        }
+      });
+
+      dom.addEventListener('pointermove', (e) => {
+        if (!isDraggingClass || !selectedUid) return;
+        updatePointerFromEvent(e);
+        raycaster.setFromCamera(pointer, camera);
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
+          const cls = classesData.find((c) => c.uid === selectedUid);
+          if (cls) {
+            cls.x = Math.max(-32, Math.min(34, Number((hitPt.x + dragOffset.x).toFixed(2))));
+            cls.z = Math.max(-44, Math.min(46, Number((hitPt.z + dragOffset.z).toFixed(2))));
+            const obj = classObjects.get(cls.uid);
+            if (obj) obj.group.position.set(cls.x, 0, cls.z);
+            document.getElementById('ed-coords').textContent = `X:${cls.x.toFixed(1)} Z:${cls.z.toFixed(1)}`;
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (isDraggingClass) {
+          isDraggingClass = false;
+          controls.enabled = true;
+          renderer.domElement.style.cursor = dragMode ? 'grab' : 'default';
+          saveToStorage();
+          return;
+        }
+
+        // 一般點擊（非拖曳旋轉視角）選取班級
+        const dx = e.clientX - pointerDownPos.x;
+        const dy = e.clientY - pointerDownPos.y;
+        if (Math.hypot(dx, dy) < 6 && e.target === renderer.domElement) {
+          updatePointerFromEvent(e);
+          const hitUid = getHitClassUid();
+          if (hitUid) selectClass(hitUid, false);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. 綁定所有介面按鈕與彈窗事件
+    // =========================================================================
+    function bindUIEvents() {
+      // 側欄展開/收合
+      const sidebar = document.getElementById('sidebar');
+      let sidebarOpen = window.innerWidth >= 768;
+      if (!sidebarOpen) sidebar.classList.add('-translate-x-[120%]');
+
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+        sidebarOpen = !sidebarOpen;
+        sidebar.classList.toggle('-translate-x-[120%]', !sidebarOpen);
+      });
+
+      // 日照拉桿與月份切換
+      document.getElementById('sun-slider').addEventListener('input', (e) => {
+        updateSunPosition(parseFloat(e.target.value), currentSunMonth);
+      });
+      document.getElementById('sun-month').addEventListener('change', (e) => {
+        updateSunPosition(currentSunHour, parseInt(e.target.value, 10));
+      });
+
+      // 快捷視角
+      document.getElementById('btn-view-overview').addEventListener('click', () => {
+        flyCameraTo(new THREE.Vector3(0, 0, 2), new THREE.Vector3(0, 52, 72));
+      });
+      document.getElementById('btn-view-top').addEventListener('click', () => {
+        flyCameraTo(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 114, 1.0));
+      });
+      document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
+        labelsVisible = !labelsVisible;
+        e.currentTarget.textContent = labelsVisible ? '隱藏牌' : '顯示牌';
+        document.getElementById('labels-layer').style.display = labelsVisible ? 'block' : 'none';
+      });
+      document.getElementById('btn-toggle-aisles').addEventListener('click', (e) => {
+        aislesVisible = !aislesVisible;
+        e.currentTarget.textContent = aislesVisible ? '隱藏走道' : '顯示走道';
+        for (const obj of classObjects.values()) {
+          if (obj.aisleMesh) obj.aisleMesh.visible = aislesVisible;
+        }
+      });
+
+      // 拖曳排位模式切換
+      document.getElementById('btn-toggle-drag').addEventListener('click', () => {
+        dragMode = !dragMode;
+        const badge = document.getElementById('mode-badge');
+        const dot = document.getElementById('drag-dot');
+        const txt = document.getElementById('drag-btn-text');
+        const btn = document.getElementById('btn-toggle-drag');
+        if (dragMode) {
+          badge.textContent = '拖曳排位';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+          txt.textContent = '關閉拖曳排位模式';
+          btn.classList.add('border-amber-400/50', 'bg-amber-950/40');
+          renderer.domElement.style.cursor = 'grab';
+          showToast('已開啟拖曳模式：直接按住班級即可在操場移動');
+        } else {
+          badge.textContent = '檢視中';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+          txt.textContent = '開啟拖曳排位模式';
+          btn.classList.remove('border-amber-400/50', 'bg-amber-950/40');
+          renderer.domElement.style.cursor = 'default';
+          showToast('已切換回檢視導覽模式');
+        }
+      });
+
+      // 搜尋輸入
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderClassList();
+      });
+
+      // 編輯卡控制
+      document.getElementById('btn-close-editor').addEventListener('click', () => {
+        const prev = selectedUid;
+        selectedUid = null;
+        if (prev) {
+          const cls = classesData.find((c) => c.uid === prev);
+          if (cls) buildOrUpdateClassMesh(cls);
+        }
+        closeEditorCard();
+        renderClassList();
+      });
+
+      document.getElementById('ed-name').addEventListener('input', (e) => {
+        const cls = classesData.find((c) => c.uid === selectedUid);
+        if (!cls) return;
+        cls.name = e.target.value.trim() || cls.name;
+        buildOrUpdateClassMesh(cls);
+        document.getElementById('ed-heading').textContent = `${cls.name} 班休息區`;
+        renderClassList();
+        saveToStorage();
+      });
+
+      document.getElementById('ed-grade').addEventListener('change', (e) => {
+        const cls = classesData.find((c) => c.uid === selectedUid);
+        if (!cls) return;
+        cls.grade = parseInt(e.target.value, 10);
+        buildOrUpdateClassMesh(cls);
+        openEditorCard(cls);
+        renderClassList();
+        saveToStorage();
+      });
+
+      document.getElementById('ed-cols').addEventListener('input', (e) => {
+        const cls = classesData.find((c) => c.uid === selectedUid);
+        if (!cls) return;
+        cls.cols = parseInt(e.target.value, 10);
+        buildOrUpdateClassMesh(cls);
+        openEditorCard(cls);
+        updateStatsUI();
+        renderClassList();
+        saveToStorage();
+      });
+
+      document.getElementById('ed-rows').addEventListener('input', (e) => {
+        const cls = classesData.find((c) => c.uid === selectedUid);
+        if (!cls) return;
+        cls.rows = parseInt(e.target.value, 10);
+        buildOrUpdateClassMesh(cls);
+        openEditorCard(cls);
+        updateStatsUI();
+        renderClassList();
+        saveToStorage();
+      });
+
+      document.getElementById('ed-rot').addEventListener('input', (e) => {
+        const cls = classesData.find((c) => c.uid === selectedUid);
+        if (!cls) return;
+        const deg = parseInt(e.target.value, 10);
+        cls.rotY = (deg * Math.PI) / 180;
+        const obj = classObjects.get(cls.uid);
+        if (obj) obj.group.rotation.y = cls.rotY;
+        document.getElementById('ed-rot-val').textContent = `${deg}°`;
+        saveToStorage();
+      });
+
+      document.getElementById('btn-face-center').addEventListener('click', () => {
+        const cls = classesData.find((c) => c.uid === selectedUid);
+        if (!cls) return;
+        cls.rotY = Math.atan2(-cls.x, -cls.z);
+        const obj = classObjects.get(cls.uid);
+        if (obj) obj.group.rotation.y = cls.rotY;
+        openEditorCard(cls);
+        saveToStorage();
+        showToast(`${cls.name} 已面向操場中心`);
+      });
+
+      // 匯出 / 匯入 / 重置彈窗
+      const backdrop = document.getElementById('modal-backdrop');
+      const mTitle = document.getElementById('modal-title');
+      const mDesc = document.getElementById('modal-desc');
+      const mText = document.getElementById('modal-textarea');
+      const mAction = document.getElementById('modal-action');
+      let modalMode = '';
+
+      const openModal = () => {
+        backdrop.classList.remove('hidden');
+        backdrop.classList.add('flex');
+      };
+      const closeModal = () => {
+        backdrop.classList.add('hidden');
+        backdrop.classList.remove('flex');
+      };
+
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-cancel').addEventListener('click', closeModal);
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        modalMode = 'export';
+        mTitle.textContent = '匯出 33 班排位配置 JSON';
+        mDesc.textContent = '點擊下方按鈕複製 JSON，可備份或分享給其他裝置匯入。';
+        mText.classList.remove('hidden');
+        mText.readOnly = true;
+        mText.value = JSON.stringify(classesData, null, 2);
+        mAction.textContent = '複製 JSON';
+        openModal();
+      });
+
+      document.getElementById('btn-import-json').addEventListener('click', () => {
+        modalMode = 'import';
+        mTitle.textContent = '匯入排位配置 JSON';
+        mDesc.textContent = '請貼上先前匯出的 JSON 陣列資料，按下套用即可更新 3D 場景。';
+        mText.classList.remove('hidden');
+        mText.readOnly = false;
+        mText.value = '';
+        mAction.textContent = '套用匯入';
+        openModal();
+      });
+
+      document.getElementById('btn-reset-default').addEventListener('click', () => {
+        modalMode = 'reset';
+        mTitle.textContent = '恢復預設 33 班排位？';
+        mDesc.textContent = '這將清除目前的自訂移動與修改，還原為系統預設的 33 班（國小30+幼兒園3）操場外圍排位。';
+        mText.classList.add('hidden');
+        mAction.textContent = '確認還原';
+        openModal();
+      });
+
+      mAction.addEventListener('click', () => {
+        if (modalMode === 'export') {
+          mText.select();
+          document.execCommand('copy');
+          showToast('已複製 33 班配置 JSON');
+          closeModal();
+        } else if (modalMode === 'import') {
+          try {
+            const parsed = JSON.parse(mText.value);
+            if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('格式錯誤');
+            classesData = parsed;
+            selectedUid = null;
+            closeEditorCard();
+            rebuildAllClasses();
+            saveToStorage();
+            showToast('成功匯入排位配置');
+            closeModal();
+          } catch {
+            showToast('JSON 格式不正確，請重新檢查');
+          }
+        } else if (modalMode === 'reset') {
+          classesData = createDefaultClassesData();
+          selectedUid = null;
+          closeEditorCard();
+          rebuildAllClasses();
+          saveToStorage();
+          showToast('已恢復預設 33 班排位');
+          closeModal();
+        }
+      });
+    }
+
+    // =========================================================================
+    // 11. 2D 懸浮標籤投影更新與主動畫迴圈
+    // =========================================================================
+    const tmpVec = new THREE.Vector3();
+
+    function updateLabelsProjection() {
+      if (!labelsVisible) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      for (const cls of classesData) {
+        const obj = classObjects.get(cls.uid);
+        if (!obj) continue;
+        tmpVec.set(cls.x, 1.35, cls.z);
+        tmpVec.project(camera);
+        if (tmpVec.z > 1) {
+          obj.labelEl.style.display = 'none';
+        } else {
+          obj.labelEl.style.display = 'block';
+          const sx = (tmpVec.x * 0.5 + 0.5) * w;
+          const sy = (-tmpVec.y * 0.5 + 0.5) * h;
+          obj.labelEl.style.left = `${sx}px`;
+          obj.labelEl.style.top = `${sy}px`;
+        }
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (cameraAnim) {
+        const elapsed = performance.now() - cameraAnim.startTime;
+        const t = Math.min(1, elapsed / cameraAnim.duration);
+        const ease = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(cameraAnim.fromCam, cameraAnim.toCam, ease);
+        controls.target.lerpVectors(cameraAnim.fromTarget, cameraAnim.toTarget, ease);
+        if (t >= 1) cameraAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+      updateLabelsProjection();
+      updateCompassHUD();
+    }
+
+    // =========================================================================
+    // 12. 啟動初始化
+    // =========================================================================
+    function init() {
+      try {
+        const container = document.getElementById('canvas-container');
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color('#7eb6eb');
+        scene.fog = new THREE.Fog('#9bc7f0', 110, 230);
+
+        camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 380);
+        camera.position.set(0, 52, 72);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.maxPolarAngle = Math.PI / 2.08;
+        controls.minDistance = 8;
+        controls.maxDistance = 165;
+        controls.target.set(0, 0, 2);
+
+        // 燈光設定
+        hemiLight = new THREE.HemisphereLight('#dff2ff', '#4b5e3c', 0.85);
+        scene.add(hemiLight);
+
+        sunLight = new THREE.DirectionalLight('#fff8e7', 1.6);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.set(2048, 2048);
+        sunLight.shadow.camera.near = 10;
+        sunLight.shadow.camera.far = 260;
+        const d = 92;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        raycaster = new THREE.Raycaster();
+        pointer = new THREE.Vector2();
+
+        createChairGeometries();
+        buildPlaygroundEnvironment();
+        updateSunPosition(currentSunHour, currentSunMonth);
+
+        classesData = loadFromStorage();
+        buildGradeFilterButtons();
+        rebuildAllClasses();
+        setupPointerEvents();
+        bindUIEvents();
+
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+
+        // 淡出載入畫面
+        const overlay = document.getElementById('loading-overlay');
+        overlay.classList.add('opacity-0');
+        setTimeout(() => overlay.remove(), 500);
+      } catch (err) {
+        console.error('初始化失敗:', err);
+        const overlay = document.getElementById('loading-overlay');
+        if (overlay) {
+          overlay.innerHTML = `<p class="text-rose-300 text-sm px-6 text-center">3D 場景載入失敗：${err.message}</p>`;
+        }
+      }
+    }
+
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>
