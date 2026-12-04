@@ -345,7 +345,7 @@
     // 1. 常數與真實比例尺規格（1 Three.js unit = 1 公尺）
     //    依據現場實測數據 1:1 精準校正
     // =========================================================================
-    const STORAGE_KEY = 'playground_seating_33_v6';
+    const STORAGE_KEY = 'playground_seating_33_v7';
 
     // 椅子與班級排面規格
     const CLASS_WIDTH = 3.00;      // 預設 4 排面單班保留寬度 3.0m
@@ -401,55 +401,41 @@
     // 2. 預設 33 班（幼兒園 3 班 + 國小 1–6 年級各 5 班）初始排位
     // =========================================================================
     function createDefaultClassesData() {
-      const pitch = CLASS_WIDTH + AISLE_WIDTH; // 3.0m 班寬 + 0.5m 走道 = 3.5m 中心距
-      const roster = [
-        { id: '幼1', grade: 0, rows: 5 },
-        { id: '幼2', grade: 0, rows: 5 },
-        { id: '幼3', grade: 0, rows: 5 }
+      return [
+        { uid: 'cls_1', name: '幼一', grade: 0, x: -13.37, z: 36.75, rotY: 3.141592653589793, rows: 8, cols: 3 },
+        { uid: 'cls_2', name: '幼二', grade: 0, x: -10.65, z: 36.94, rotY: 3.141592653589793, rows: 7, cols: 3 },
+        { uid: 'cls_3', name: '幼三', grade: 0, x: -7.8, z: 38.03, rotY: 3.141592653589793, rows: 7, cols: 3 },
+        { uid: 'cls_4', name: '一甲', grade: 1, x: -25.45, z: 30.14, rotY: 1.5707963267948966, rows: 7, cols: 4 },
+        { uid: 'cls_5', name: '一乙', grade: 1, x: -25.38, z: 26.54, rotY: 1.5707963267948966, rows: 7, cols: 4 },
+        { uid: 'cls_6', name: '一丙', grade: 1, x: -25.23, z: 22.92, rotY: 1.5707963267948966, rows: 7, cols: 4 },
+        { uid: 'cls_7', name: '一丁', grade: 1, x: -25.27, z: 19.6, rotY: 1.5707963267948966, rows: 7, cols: 4 },
+        { uid: 'cls_8', name: '一戊', grade: 1, x: -23.97, z: 15.04, rotY: 1.5707963267948966, rows: 4, cols: 6 },
+        { uid: 'cls_9', name: '二甲', grade: 2, x: -25.27, z: -1.44, rotY: 1.5707963267948966, rows: 7, cols: 4 },
+        { uid: 'cls_10', name: '二乙', grade: 2, x: -25.31, z: -5.24, rotY: 1.5707963267948966, rows: 7, cols: 4 },
+        { uid: 'cls_11', name: '二丙', grade: 2, x: -25.32, z: -8.94, rotY: 1.5707963267948966, rows: 7, cols: 4 },
+        { uid: 'cls_12', name: '二丁', grade: 2, x: -25.32, z: -12.72, rotY: 1.5707963267948966, rows: 7, cols: 4 },
+        { uid: 'cls_13', name: '二戊', grade: 2, x: -25.46, z: -16.57, rotY: 1.5707963267948966, rows: 7, cols: 4 },
+        { uid: 'cls_14', name: '三甲', grade: 3, x: -25.48, z: -20.56, rotY: 1.5707963267948966, rows: 7, cols: 4 },
+        { uid: 'cls_15', name: '三乙', grade: 3, x: -2.3, z: -38.34, rotY: 0.08726646259971647, rows: 4, cols: 6 },
+        { uid: 'cls_16', name: '三丙', grade: 3, x: 6.5, z: -37.53, rotY: 6.021385919380437, rows: 4, cols: 6 },
+        { uid: 'cls_17', name: '三丁', grade: 3, x: 14.14, z: -35.1, rotY: 5.672320068981571, rows: 7, cols: 4 },
+        { uid: 'cls_18', name: '三戊', grade: 3, x: 17.27, z: -32.54, rotY: 5.585053606381854, rows: 7, cols: 4 },
+        { uid: 'cls_19', name: '四甲', grade: 4, x: 19.88, z: -29, rotY: 5.410520681182422, rows: 6, cols: 4 },
+        { uid: 'cls_20', name: '四乙', grade: 4, x: 22.41, z: -24.94, rotY: 5.061454830783555, rows: 6, cols: 4 },
+        { uid: 'cls_21', name: '四丙', grade: 4, x: 23.15, z: -20.32, rotY: 4.97418836818384, rows: 4, cols: 6 },
+        { uid: 'cls_22', name: '四丁', grade: 4, x: 23.93, z: -14.83, rotY: 4.71238898038469, rows: 4, cols: 6 },
+        { uid: 'cls_23', name: '四戊', grade: 4, x: 23.95, z: -9.96, rotY: 4.71238898038469, rows: 4, cols: 6 },
+        { uid: 'cls_24', name: '五甲', grade: 5, x: 23.86, z: -4.81, rotY: 4.71238898038469, rows: 4, cols: 6 },
+        { uid: 'cls_25', name: '五乙', grade: 5, x: 23.86, z: 0.24, rotY: 4.71238898038469, rows: 4, cols: 6 },
+        { uid: 'cls_26', name: '五丙', grade: 5, x: 24.62, z: 4.71, rotY: 4.71238898038469, rows: 6, cols: 4 },
+        { uid: 'cls_27', name: '五丁', grade: 5, x: 24.6, z: 8.45, rotY: 4.71238898038469, rows: 6, cols: 4 },
+        { uid: 'cls_28', name: '五戊', grade: 5, x: 24.48, z: 12.4, rotY: 4.71238898038469, rows: 6, cols: 4 },
+        { uid: 'cls_29', name: '六甲', grade: 6, x: 24.78, z: 16.53, rotY: 4.625122517784973, rows: 6, cols: 4 },
+        { uid: 'cls_30', name: '六乙', grade: 6, x: 24.09, z: 20.92, rotY: 4.4505895925855405, rows: 6, cols: 4 },
+        { uid: 'cls_31', name: '六丙', grade: 6, x: 22.53, z: 25.25, rotY: 4.276056667386107, rows: 6, cols: 4 },
+        { uid: 'cls_32', name: '六丁', grade: 6, x: 20.15, z: 29.39, rotY: 4.101523742186674, rows: 6, cols: 4 },
+        { uid: 'cls_33', name: '六戊', grade: 6, x: 17.01, z: 32.99, rotY: 4.014257279586958, rows: 6, cols: 4 }
       ];
-      for (let g = 1; g <= 6; g++) {
-        for (let c = 1; c <= 5; c++) {
-          roster.push({ id: `${g}0${c}`, grade: g, rows: 7 });
-        }
-      }
-
-      const placements = [];
-
-      // (A) 近端紅磚樹蔭區（7 班：幼1–幼3, 101–104）：跑道外緣(+36.5m)至花台(+45.8m)淨空 9.3m
-      for (let i = 0; i < 7; i++) {
-        const x = -7.0 + i * pitch;
-        placements.push({ x: Number(x.toFixed(2)), z: 40.6, rotY: Math.PI });
-      }
-
-      // (B) 左側直道草皮區（10 班：105, 201–205, 301–304）：第6道外緣(-21.9m)至校舍(-32.4m)淨空 10.5m
-      // 避開溜滑梯(z: +9.5..+17.5m，距射箭棚 56m、長 8m)、橘墊與藍墊
-      const leftZs = [20.5, 24.0, 27.5, 31.0, 34.5, 38.0, 41.5, -4.0, -7.5, -11.0];
-      leftZs.forEach((z) => {
-        placements.push({ x: -25.8, z, rotY: Math.PI / 2 });
-      });
-
-      // (C) 遠端彩繪圍牆區（8 班：305, 401–405, 501–502）：跑道外緣(-36.5m)至圍牆(-42.2m)淨空 5.7m
-      for (let i = 0; i < 8; i++) {
-        const x = -7.0 + i * pitch;
-        placements.push({ x: Number(x.toFixed(2)), z: -39.35, rotY: 0 });
-      }
-
-      // (D) 右側林蔭體能區（8 班：503–505, 601–605）：跑道外緣(+21.9m)至圍牆(+34.4m)淨空 12.5m
-      for (let i = 0; i < 8; i++) {
-        const z = 1.5 + i * pitch;
-        placements.push({ x: 25.8, z: Number(z.toFixed(2)), rotY: -Math.PI / 2 });
-      }
-
-      return roster.map((r, idx) => ({
-        uid: `cls_${idx + 1}`,
-        name: r.id,
-        grade: r.grade,
-        x: placements[idx].x,
-        z: placements[idx].z,
-        rotY: placements[idx].rotY,
-        cols: DEFAULT_COLS,
-        rows: r.rows
-      }));
     }
 
     // =========================================================================
