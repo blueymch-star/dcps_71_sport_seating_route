@@ -618,8 +618,9 @@
     let marchRouteGroup = null;      // 地面進場動線導引箭頭群組
     let exitRouteGroup = null;       // 地面四面分流退場動線箭頭群組
     let saluteZoneRing = null;       // 司令台致敬區光環
-    let studentInstMeshes = null;    // 全校 792 位學生共用 InstancedMesh（高效 60fps）
+    let studentInstMeshes = null;    // 全校 792 位學生共用 16-bit 立體方塊人 InstancedMesh（高效 60fps）
     const studentDummy = new THREE.Object3D();
+    const limbDummyMat = new THREE.Matrix4();
     let lastFrameTime = performance.now();
     let lastSaluteGrade = null;
 
@@ -2385,56 +2386,387 @@
       return { x, z, rotY: Math.atan2(p1.x - p0.x, p1.z - p0.z) };
     }
 
+    function createPixelArtTexture(rows, palette) {
+      const h = rows.length;
+      const w = rows[0].length;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      for (let y = 0; y < h; y++) {
+        const row = rows[y];
+        for (let x = 0; x < w; x++) {
+          const ch = row[x];
+          if (ch === '.') continue;
+          ctx.fillStyle = palette[ch] || '#ffffff';
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function create16BitCharacterAssets() {
+      // 依據「大庄健將Q.jpg」還原 16-bit 像素配色
+      const skinPalette = {
+        H: '#181826', // 深黑藍短髮／濃眉
+        h: '#2a2a3e', // 頭髮微高光
+        S: '#e29e67', // 健康小麥膚色
+        s: '#c9804b', // 膚色陰影／鼻影／耳窩
+        E: '#181826', // 黑眼珠
+        W: '#ffffff', // 眼白／高光／露齒大笑
+        M: '#7c3f1d'  // 嘴角線條
+      };
+
+      const faceTex = createPixelArtTexture([
+        'HHHHHHHHHHHHHHHH',
+        'HHhHHHHHHHHHhHHH',
+        'HHHHHHHHHHHHHHHH',
+        'HHSSSSSSSSSSSSHH',
+        'HSSHHHSSSSHHHSSH',
+        'HSHHHHSSSSHHHHSH',
+        'HSSWEESSSSEEWSSH',
+        'HSSWEWSSSSWEWSSH',
+        'HSSSSSSSSSSSSSSH',
+        'HSSSSSSsSSSSSSSH',
+        'HSSSMWWWWWWWMSSH',
+        'HSSSSWWWWWWSSSSH',
+        'HsSSSMMMMMMSSSsH',
+        'SSsSSSSSSSSSSsSS',
+        'sSSSSSSSSSSSSSSs',
+        'ssssssssssssssss'
+      ], skinPalette);
+
+      const sideTex = createPixelArtTexture([
+        'HHHHHHHHHHHHHHHH',
+        'HHHHHHHHhHHHHHHH',
+        'HHHHHHHHHHHHHHHH',
+        'HHHHHSSSSSSSSSSH',
+        'HHHHHSSSSSSSSSSH',
+        'HHHHSSSSSSSSSSSH',
+        'HHHSSsSSSSSSSSSH',
+        'HHHSSsSSSSSSSSSH',
+        'HHHHSSSSSSSSSSSH',
+        'HHHHHSSSSSSSSSSH',
+        'HHHHHHSSSSSSSSSH',
+        'HHHHHHHSSSSSSSSs',
+        'HHHHHHHSSSSSSSsS',
+        'HHHHHHHHsssssssS',
+        'HHHHHHHHssssssss',
+        'HHHHHHHHssssssss'
+      ], skinPalette);
+
+      const hairTex = createPixelArtTexture([
+        'HHHHHHHHHHHHHHHH',
+        'HHhHHHHHHHHHhHHH',
+        'HHHHHHHHHHHHHHHH',
+        'HHHHHHHHhHHHHHHH',
+        'HHHHHhHHHHHHHHHH',
+        'HHHHHHHHHHHHHHHH',
+        'HHHHHHHHHHHHHHHH',
+        'HHHHHHHHHHHhHHHH',
+        'HHHhHHHHHHHHHHHH',
+        'HHHHHHHHHHHHHHHH',
+        'HHHHHHHHHHHHHHHH',
+        'HHHHHHhHHHHHHHHH',
+        'HHHHHHHHHHHHHHHH',
+        'HHHHHHHHHHHHHHHH',
+        'hHHHHHHHHHHHHHHh',
+        'HHHHHHHHHHHHHHHH'
+      ], skinPalette);
+
+      const neckTex = createPixelArtTexture([
+        'ssssssssssssssss',
+        'sSSSSSSSSSSSSSSs',
+        'sSSSSSSSSSSSSSSs',
+        'ssssssssssssssss'
+      ], skinPalette);
+
+      const headMaterials = [
+        new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.72 }),
+        new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.72 }),
+        new THREE.MeshStandardMaterial({ map: hairTex, roughness: 0.8 }),
+        new THREE.MeshStandardMaterial({ map: neckTex, roughness: 0.75 }),
+        new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.68 }),
+        new THREE.MeshStandardMaterial({ map: hairTex, roughness: 0.8 })
+      ];
+
+      // 大庄健將Q 灰底橘領 POLO 衫（含橘色門襟鈕扣與左胸口袋）
+      const poloPalette = {
+        G: '#c2c7ce', // 淺灰衣身
+        g: '#9fa6b2', // 衣身陰影／口袋框
+        L: '#dce1e6', // 衣身亮面
+        O: '#ea731d', // 活力橘領口／門襟
+        o: '#c85610', // 橘色陰影
+        S: '#e29e67', // 領口膚色
+        W: '#ffffff'  // 白色鈕扣
+      };
+
+      const poloFrontTex = createPixelArtTexture([
+        'GGGGGOOSSOOOGGGG',
+        'GGGGOOOSSOOOOGGG',
+        'GGGGGGoOOoGGGGGG',
+        'GGGGGGGOOGGGGGGG',
+        'GGGGGGGOOGGGGGGG',
+        'GGGGGGGOWGGGGGGG',
+        'GGGGGGGOOGGGGGGG',
+        'GGGGGGGOOGggggGG',
+        'GGGGGGGGGGgLLgGG',
+        'GGGGGGGGGGgGGgGG',
+        'GGGGGGGGGGggggGG',
+        'GGGGGGGGGGGGGGGG',
+        'gGGGGGGGGGGGGGGg',
+        'gGGGGGGGGGGGGGGg',
+        'ggggGGGGGGGGgggg',
+        'gggggggggggggggg'
+      ], poloPalette);
+
+      const poloBackTex = createPixelArtTexture([
+        'GGGGGOOOOOOOGGGG',
+        'GGGGOOOOOOOOOGGG',
+        'GGGGGooooooGGGGG',
+        'GGGGGGGGGGGGGGGG',
+        'GGGGGGGGGGGGGGGG',
+        'GGGGGGGGGGGGGGGG',
+        'GGGGGGGGGGGGGGGG',
+        'GGGGGGGGGGGGGGGG',
+        'GGGGGGGGGGGGGGGG',
+        'GGGGGGGGGGGGGGGG',
+        'GGGGGGGGGGGGGGGG',
+        'GGGGGGGGGGGGGGGG',
+        'gGGGGGGGGGGGGGGg',
+        'gGGGGGGGGGGGGGGg',
+        'ggggGGGGGGGGgggg',
+        'gggggggggggggggg'
+      ], poloPalette);
+
+      const poloSideTex = createPixelArtTexture([
+        'GGGOOGGG',
+        'GGOOOGGG',
+        'GGooGGGG',
+        'GGGGGGGG',
+        'GGGGGGGG',
+        'GGGGGGGG',
+        'GGGGGGGG',
+        'GGGGGGGG',
+        'GGGGGGGG',
+        'GGGGGGGG',
+        'GGGGGGGG',
+        'GGGGGGGG',
+        'gGGGGGGg',
+        'gGGGGGGg',
+        'gggggggg',
+        'gggggggg'
+      ], poloPalette);
+
+      const poloTopTex = createPixelArtTexture([
+        'OOOOOOOO',
+        'OOOOOOOO',
+        'GGGGGGGG',
+        'GGGGGGGG'
+      ], poloPalette);
+
+      const bodyMaterials = [
+        new THREE.MeshStandardMaterial({ map: poloSideTex, roughness: 0.6 }),
+        new THREE.MeshStandardMaterial({ map: poloSideTex, roughness: 0.6 }),
+        new THREE.MeshStandardMaterial({ map: poloTopTex, roughness: 0.6 }),
+        new THREE.MeshStandardMaterial({ color: '#9fa6b2', roughness: 0.7 }),
+        new THREE.MeshStandardMaterial({ map: poloFrontTex, roughness: 0.58 }),
+        new THREE.MeshStandardMaterial({ map: poloBackTex, roughness: 0.6 })
+      ];
+
+      // 橘色短袖 + 小麥色手臂
+      const armTex = createPixelArtTexture([
+        'OOOOOOOO',
+        'OOoOOOOO',
+        'OOOOOOOO',
+        'oOOOOOOo',
+        'SSSSSSSS',
+        'SSSSSSSS',
+        'SSSSSSSS',
+        'SSSSSSSS',
+        'SSSSSSSS',
+        'SSSSSSSS',
+        'SSSSSSSs',
+        'ssssssSs'
+      ], { O: '#ea731d', o: '#c85610', S: '#e29e67', s: '#c9804b' });
+      const armMat = new THREE.MeshStandardMaterial({ map: armTex, roughness: 0.68 });
+
+      // 深灰運動短褲 + 小麥色小腿（含膝蓋像素）+ 白襪 + 深藍白底運動鞋
+      const legTex = createPixelArtTexture([
+        'DDDDDDDD',
+        'DdDDDDdD',
+        'DDDDDDDD',
+        'DDDDDDDD',
+        'dddddddd',
+        'SSSSSSSS',
+        'SSsSSsSS',
+        'SSSSSSSS',
+        'SSSSSSSS',
+        'WWWWWWWW',
+        'WccccccW',
+        'WWWWWWWW',
+        'BBBBBBBB',
+        'BBbBBbBB',
+        'BBBBBBBB',
+        'WWWWWWWW'
+      ], {
+        D: '#4b5058',
+        d: '#363a40',
+        S: '#e29e67',
+        s: '#c9804b',
+        W: '#f8fafc',
+        c: '#cbd5e1',
+        B: '#1e3a5f',
+        b: '#28303d'
+      });
+      const legMat = new THREE.MeshStandardMaterial({ map: legTex, roughness: 0.68 });
+
+      // 共用 16-bit Voxel 幾何體（腳底在 y = 0）
+      const bodyGeo = new THREE.BoxGeometry(0.26, 0.32, 0.16);
+      bodyGeo.translate(0, 0.40, 0);
+
+      const headGeo = new THREE.BoxGeometry(0.32, 0.34, 0.30);
+      headGeo.translate(0, 0.73, 0);
+
+      const legGeo = new THREE.BoxGeometry(0.10, 0.24, 0.11);
+      legGeo.translate(0, -0.12, 0); // 以髖關節 y=0.24 為軸心擺動
+
+      const armGeo = new THREE.BoxGeometry(0.08, 0.24, 0.09);
+      armGeo.translate(0, -0.10, 0); // 以肩關節 y=0.52 為軸心擺動
+
+      return {
+        bodyGeo, headGeo, legGeo, armGeo,
+        bodyMaterials, headMaterials, armMat, legMat
+      };
+    }
+
+    function create16BitBearerRig(assets) {
+      const rig = new THREE.Group();
+
+      const body = new THREE.Mesh(assets.bodyGeo, assets.bodyMaterials);
+      body.castShadow = true;
+      rig.add(body);
+
+      const head = new THREE.Mesh(assets.headGeo, assets.headMaterials);
+      head.castShadow = true;
+      rig.add(head);
+
+      const leftLeg = new THREE.Mesh(assets.legGeo, assets.legMat);
+      leftLeg.position.set(0.065, 0.24, 0);
+      leftLeg.castShadow = true;
+      rig.add(leftLeg);
+
+      const rightLeg = new THREE.Mesh(assets.legGeo, assets.legMat);
+      rightLeg.position.set(-0.065, 0.24, 0);
+      rightLeg.castShadow = true;
+      rig.add(rightLeg);
+
+      const leftArm = new THREE.Mesh(assets.armGeo, assets.armMat);
+      leftArm.position.set(0.17, 0.52, 0);
+      leftArm.castShadow = true;
+      rig.add(leftArm);
+
+      const rightArm = new THREE.Mesh(assets.armGeo, assets.armMat);
+      rightArm.position.set(-0.17, 0.52, 0);
+      rightArm.rotation.x = -Math.PI / 2.6; // 右手向前舉班牌旗桿
+      rightArm.castShadow = true;
+      rig.add(rightArm);
+
+      return { rig, leftLeg, rightLeg, leftArm, rightArm };
+    }
+
+    function setStudentInstPose(instId, x, y, z, rotY, scale, swingAngle) {
+      if (!studentInstMeshes) return;
+      const { bodyInst, headInst, leftLegInst, rightLegInst, leftArmInst, rightArmInst } = studentInstMeshes;
+      studentDummy.position.set(x, y, z);
+      studentDummy.rotation.set(0, rotY, 0);
+      studentDummy.scale.setScalar(scale);
+      studentDummy.updateMatrix();
+
+      bodyInst.setMatrixAt(instId, studentDummy.matrix);
+      headInst.setMatrixAt(instId, studentDummy.matrix);
+
+      // 左腿（繞 X 軸前擺 +swingAngle）
+      limbDummyMat.makeRotationX(swingAngle);
+      limbDummyMat.setPosition(0.065, 0.24, 0);
+      limbDummyMat.premultiply(studentDummy.matrix);
+      leftLegInst.setMatrixAt(instId, limbDummyMat);
+
+      // 右腿（繞 X 軸反擺 -swingAngle）
+      limbDummyMat.makeRotationX(-swingAngle);
+      limbDummyMat.setPosition(-0.065, 0.24, 0);
+      limbDummyMat.premultiply(studentDummy.matrix);
+      rightLegInst.setMatrixAt(instId, limbDummyMat);
+
+      // 左手（與右腿同向擺動 -swingAngle * 0.85）
+      limbDummyMat.makeRotationX(-swingAngle * 0.85);
+      limbDummyMat.setPosition(0.17, 0.52, 0);
+      limbDummyMat.premultiply(studentDummy.matrix);
+      leftArmInst.setMatrixAt(instId, limbDummyMat);
+
+      // 右手（與左腿同向擺動 +swingAngle * 0.85）
+      limbDummyMat.makeRotationX(swingAngle * 0.85);
+      limbDummyMat.setPosition(-0.17, 0.52, 0);
+      limbDummyMat.premultiply(studentDummy.matrix);
+      rightArmInst.setMatrixAt(instId, limbDummyMat);
+    }
+
+    function hideStudentInst(instId) {
+      if (!studentInstMeshes) return;
+      const { bodyInst, headInst, leftLegInst, rightLegInst, leftArmInst, rightArmInst } = studentInstMeshes;
+      studentDummy.position.set(0, -10, 0);
+      studentDummy.rotation.set(0, 0, 0);
+      studentDummy.scale.setScalar(0.0001);
+      studentDummy.updateMatrix();
+      bodyInst.setMatrixAt(instId, studentDummy.matrix);
+      headInst.setMatrixAt(instId, studentDummy.matrix);
+      leftLegInst.setMatrixAt(instId, studentDummy.matrix);
+      rightLegInst.setMatrixAt(instId, studentDummy.matrix);
+      leftArmInst.setMatrixAt(instId, studentDummy.matrix);
+      rightArmInst.setMatrixAt(instId, studentDummy.matrix);
+    }
+
+    function markStudentInstNeedsUpdate() {
+      if (!studentInstMeshes) return;
+      studentInstMeshes.bodyInst.instanceMatrix.needsUpdate = true;
+      studentInstMeshes.headInst.instanceMatrix.needsUpdate = true;
+      studentInstMeshes.leftLegInst.instanceMatrix.needsUpdate = true;
+      studentInstMeshes.rightLegInst.instanceMatrix.needsUpdate = true;
+      studentInstMeshes.leftArmInst.instanceMatrix.needsUpdate = true;
+      studentInstMeshes.rightArmInst.instanceMatrix.needsUpdate = true;
+    }
+
     function buildMarchingUnits() {
       marchRootGroup = new THREE.Group();
       scene.add(marchRootGroup);
 
-      // 共用幾何體（將局部 Y 偏移預先烘焙進幾何體，讓每個學生只需 1 次矩陣設定！）
+      // 16-bit「大庄健將Q」立體方塊人物共用幾何體與像素材質
+      const charAssets = create16BitCharacterAssets();
       const poleGeo = new THREE.CylinderGeometry(0.026, 0.032, 2.35, 8);
       const boardGeo = new THREE.BoxGeometry(0.88, 0.54, 0.05);
-      const bearerHeadGeo = new THREE.SphereGeometry(0.14, 8, 8);
-      const bearerBodyGeo = new THREE.CylinderGeometry(0.12, 0.15, 0.58, 8);
       const discGeo = new THREE.CircleGeometry(0.32, 12);
 
-      // InstancedMesh 專用學生部件幾何體（每班 24 人 × 33 班 = 792 人，僅 4 次繪製呼叫，穩定 60fps）
-      const instBodyGeo = new THREE.CylinderGeometry(0.11, 0.135, 0.54, 7);
-      instBodyGeo.translate(0, 0.46, 0);
-      const instShortsGeo = new THREE.CylinderGeometry(0.13, 0.11, 0.22, 7);
-      instShortsGeo.translate(0, 0.16, 0);
-      const instHeadGeo = new THREE.SphereGeometry(0.13, 7, 7);
-      instHeadGeo.translate(0, 0.88, 0);
-      const instVisorGeo = new THREE.BoxGeometry(0.16, 0.04, 0.09);
-      instVisorGeo.translate(0, 0.96, 0.12);
-
+      // InstancedMesh 專用 16-bit 學生部件（每班 24 人 × 33 班 = 792 人，僅 6 次繪製呼叫，穩定 60fps）
       const totalStudents = 33 * STUDENTS_PER_CLASS; // 792 人
-      const bodyInst = new THREE.InstancedMesh(
-        instBodyGeo,
-        new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55 }),
-        totalStudents
-      );
-      const shortsInst = new THREE.InstancedMesh(
-        instShortsGeo,
-        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.8 }),
-        totalStudents
-      );
-      const headInst = new THREE.InstancedMesh(
-        instHeadGeo,
-        new THREE.MeshStandardMaterial({ color: '#fde68a', roughness: 0.7 }),
-        totalStudents
-      );
-      const visorInst = new THREE.InstancedMesh(
-        instVisorGeo,
-        new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 }),
-        totalStudents
-      );
+      const bodyInst = new THREE.InstancedMesh(charAssets.bodyGeo, charAssets.bodyMaterials, totalStudents);
+      const headInst = new THREE.InstancedMesh(charAssets.headGeo, charAssets.headMaterials, totalStudents);
+      const leftLegInst = new THREE.InstancedMesh(charAssets.legGeo, charAssets.legMat, totalStudents);
+      const rightLegInst = new THREE.InstancedMesh(charAssets.legGeo, charAssets.legMat, totalStudents);
+      const leftArmInst = new THREE.InstancedMesh(charAssets.armGeo, charAssets.armMat, totalStudents);
+      const rightArmInst = new THREE.InstancedMesh(charAssets.armGeo, charAssets.armMat, totalStudents);
+
       bodyInst.castShadow = true;
       headInst.castShadow = true;
-      bodyInst.frustumCulled = false;
-      shortsInst.frustumCulled = false;
-      headInst.frustumCulled = false;
-      visorInst.frustumCulled = false;
-      marchRootGroup.add(bodyInst, shortsInst, headInst, visorInst);
-      studentInstMeshes = { bodyInst, shortsInst, headInst, visorInst };
+      [bodyInst, headInst, leftLegInst, rightLegInst, leftArmInst, rightArmInst].forEach((inst) => {
+        inst.frustumCulled = false;
+      });
+      marchRootGroup.add(bodyInst, headInst, leftLegInst, rightLegInst, leftArmInst, rightArmInst);
+      studentInstMeshes = { bodyInst, headInst, leftLegInst, rightLegInst, leftArmInst, rightArmInst };
 
       const poleMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.35, metalness: 0.7 });
       const skinMat = new THREE.MeshStandardMaterial({ color: '#fde68a', roughness: 0.7 });
@@ -2632,18 +2964,13 @@
           bearerDisc.position.y = 0.045;
           placardGroup.add(bearerDisc);
 
-          const bearerBody = new THREE.Mesh(bearerBodyGeo, uniformMat);
-          bearerBody.position.set(0, 0.48, -0.10);
-          bearerBody.castShadow = true;
-          placardGroup.add(bearerBody);
-
-          const bearerHead = new THREE.Mesh(bearerHeadGeo, skinMat);
-          bearerHead.position.set(0, 0.92, -0.10);
-          bearerHead.castShadow = true;
-          placardGroup.add(bearerHead);
+          const bearerRig = create16BitBearerRig(charAssets);
+          bearerRig.rig.position.set(0, 0, -0.10);
+          bearerRig.rig.scale.setScalar(1.06);
+          placardGroup.add(bearerRig.rig);
 
           const pole = new THREE.Mesh(poleGeo, poleMat);
-          pole.position.set(0, 1.22, 0.06);
+          pole.position.set(-0.14, 1.22, 0.12);
           pole.castShadow = true;
           placardGroup.add(pole);
 
@@ -2659,7 +2986,7 @@
           const faceMat = new THREE.MeshBasicMaterial({ map: placardTex });
           const boardMats = [trimMat, trimMat, trimMat, trimMat, faceMat, faceMat];
           const board = new THREE.Mesh(boardGeo, boardMats);
-          board.position.set(0, 2.38, 0.06);
+          board.position.set(-0.14, 2.38, 0.12);
           board.castShadow = true;
           placardGroup.add(board);
 
@@ -2671,7 +2998,6 @@
           const kidScale = grade === 0 ? 0.76 : (0.83 + grade * 0.028);
           for (let row = 0; row < STUDENTS_PER_CLASS; row++) {
             const instId = globalStudentIdx++;
-            bodyInst.setColorAt(instId, gradeColorObj);
             students.push({
               instId,
               scale: kidScale,
@@ -2707,12 +3033,12 @@
             distFinal,
             group: unitGroup,
             placardGroup,
+            bearerRig,
             students
           });
         }
       });
 
-      if (bodyInst.instanceColor) bodyInst.instanceColor.needsUpdate = true;
       rebuildExitRoutes();
       marchRootGroup.visible = marchVisible;
       updateMarchSimulation(0);
@@ -2941,17 +3267,8 @@
         if (!unit.exitPath) {
           // 幼兒園進場後已直接回休息區就座，退場模式中隱藏草皮隊伍
           unit.placardGroup.visible = false;
-          if (studentInstMeshes) {
-            const { bodyInst, shortsInst, headInst, visorInst } = studentInstMeshes;
-            for (const st of unit.students) {
-              studentDummy.position.set(0, -10, 0);
-              studentDummy.scale.setScalar(0.0001);
-              studentDummy.updateMatrix();
-              bodyInst.setMatrixAt(st.instId, studentDummy.matrix);
-              shortsInst.setMatrixAt(st.instId, studentDummy.matrix);
-              headInst.setMatrixAt(st.instId, studentDummy.matrix);
-              visorInst.setMatrixAt(st.instId, studentDummy.matrix);
-            }
+          for (const st of unit.students) {
+            hideStudentInst(st.instId);
           }
           continue;
         }
@@ -2997,53 +3314,43 @@
         }
 
         // 2. 24 位學生依各自弧長退場：sDist <= 0 時嚴格留在原本 X = finalX 縱隊內直行至轉彎點，絕不橫向移動整個隊伍！
+        const bearerSwing = (!isWaiting && placardDist < pathLen + 0.5) ? Math.sin(walkClock) * 0.5 : 0;
+        if (unit.bearerRig) {
+          unit.bearerRig.leftLeg.rotation.x = bearerSwing;
+          unit.bearerRig.rightLeg.rotation.x = -bearerSwing;
+          unit.bearerRig.leftArm.rotation.x = -bearerSwing * 0.8;
+        }
         if (studentInstMeshes) {
-          const { bodyInst, shortsInst, headInst, visorInst } = studentInstMeshes;
           for (let sIdx = 0; sIdx < unit.students.length; sIdx++) {
             const st = unit.students[sIdx];
             if (isWaiting) {
               // 尚未出發：立正站在草皮定位點面向司令台 (+Z)
-              studentDummy.position.set(unit.finalX, 0, 13.5 - st.trailDist);
-              studentDummy.rotation.set(0, 0, 0);
-              studentDummy.scale.setScalar(st.scale);
+              setStudentInstPose(st.instId, unit.finalX, 0, 13.5 - st.trailDist, 0, st.scale, 0);
             } else {
               // 若為向後轉組，由第 24 位學生領頭先走，第 1 位學生跟在最後
               const effectiveTrail = unit.exitReversed ? (15.01 - st.trailDist) : st.trailDist;
               const sDist = headDist - effectiveTrail;
               if (sDist >= pathLen + 0.2) {
-                studentDummy.position.set(0, -10, 0);
-                studentDummy.scale.setScalar(0.0001);
+                hideStudentInst(st.instId);
               } else if (sDist <= 0) {
                 // 關鍵修正：尚未走到出口點 (z=13.5 或 z=-1.5) 前，嚴格維持在 X = unit.finalX 直走！
                 const sz = unit.exitReversed ? (-1.5 - sDist) : (13.5 + sDist);
-                const bobY = Math.abs(Math.sin(walkClock + st.phaseOffset)) * 0.10;
-                studentDummy.position.set(unit.finalX, bobY, sz);
-                studentDummy.rotation.set(0, unit.exitReversed ? Math.PI : 0, 0);
-                studentDummy.scale.setScalar(st.scale);
+                const bobY = Math.abs(Math.sin(walkClock + st.phaseOffset)) * 0.08;
+                const swing = Math.sin(walkClock + st.phaseOffset) * 0.55;
+                setStudentInstPose(st.instId, unit.finalX, bobY, sz, unit.exitReversed ? Math.PI : 0, st.scale, swing);
               } else {
                 const sPose = samplePolylineAtDist(unit.exitPath, Math.min(pathLen, sDist));
-                const bobY = Math.abs(Math.sin(walkClock + st.phaseOffset)) * 0.10;
+                const bobY = Math.abs(Math.sin(walkClock + st.phaseOffset)) * 0.08;
+                const swing = Math.sin(walkClock + st.phaseOffset) * 0.55;
                 const fade = sDist > pathLen - 1.0 ? Math.max(0.001, 1 - (sDist - (pathLen - 1.0)) / 1.2) : 1;
-                studentDummy.position.set(sPose.x, bobY, sPose.z);
-                studentDummy.rotation.set(0, sPose.rotY, 0);
-                studentDummy.scale.setScalar(st.scale * fade);
+                setStudentInstPose(st.instId, sPose.x, bobY, sPose.z, sPose.rotY, st.scale * fade, swing);
               }
             }
-            studentDummy.updateMatrix();
-            bodyInst.setMatrixAt(st.instId, studentDummy.matrix);
-            shortsInst.setMatrixAt(st.instId, studentDummy.matrix);
-            headInst.setMatrixAt(st.instId, studentDummy.matrix);
-            visorInst.setMatrixAt(st.instId, studentDummy.matrix);
           }
         }
       }
 
-      if (studentInstMeshes) {
-        studentInstMeshes.bodyInst.instanceMatrix.needsUpdate = true;
-        studentInstMeshes.shortsInst.instanceMatrix.needsUpdate = true;
-        studentInstMeshes.headInst.instanceMatrix.needsUpdate = true;
-        studentInstMeshes.visorInst.instanceMatrix.needsUpdate = true;
-      }
+      markStudentInstNeedsUpdate();
 
       // 更新時間軸與狀態列
       const scrubber = document.getElementById('march-scrubber');
@@ -3239,40 +3546,42 @@
           }
         }
 
-        // 2. 更新每班 24 位學生的 InstancedMesh 矩陣（幼兒園抵達休息區時依序淡出就座）
+        // 2. 更新每班 24 位學生的 16-bit 立體方塊人 InstancedMesh 矩陣（幼兒園抵達休息區時依序淡出就座）
+        if (unit.bearerRig) {
+          const bSwing = stInfo.moving ? Math.sin(walkClock) * 0.5 : 0;
+          unit.bearerRig.leftLeg.rotation.x = bSwing;
+          unit.bearerRig.rightLeg.rotation.x = -bSwing;
+          unit.bearerRig.leftArm.rotation.x = -bSwing * 0.8;
+        }
         if (studentInstMeshes) {
-          const { bodyInst, shortsInst, headInst, visorInst } = studentInstMeshes;
           for (const st of unit.students) {
             const sDist = headDist - st.trailDist;
             if (unit.grade === 0 && sDist >= unit.distFinal + 0.2) {
-              studentDummy.position.set(0, -10, 0);
-              studentDummy.scale.setScalar(0.0001);
+              hideStudentInst(st.instId);
             } else {
               const sPose = samplePolylineAtDist(unit.fullPath, Math.min(unit.distFinal, sDist));
               const leftX = Math.cos(sPose.rotY);
               const leftZ = -Math.sin(sPose.rotY);
-              const bobY = stInfo.moving ? Math.abs(Math.sin(walkClock + st.phaseOffset)) * 0.10 : 0;
+              const bobY = stInfo.moving ? Math.abs(Math.sin(walkClock + st.phaseOffset)) * 0.08 : 0;
+              const swing = stInfo.moving ? Math.sin(walkClock + st.phaseOffset) * 0.55 : 0;
               const kFade = unit.grade === 0 && sDist > unit.distFinal - 1.0
                 ? Math.max(0.001, 1 - (sDist - (unit.distFinal - 1.0)) / 1.2)
                 : 1;
 
-              studentDummy.position.set(
-                sPose.x + leftX * st.lateral,
-                bobY,
-                sPose.z + leftZ * st.lateral
-              );
               const faceRot = stInfo.saluteFactor > 0.01
                 ? sPose.rotY - (Math.PI / 2) * stInfo.saluteFactor
                 : (stInfo.state === 'positioned' ? 0 : sPose.rotY);
-              studentDummy.rotation.set(0, faceRot, 0);
-              studentDummy.scale.setScalar(st.scale * kFade);
-            }
-            studentDummy.updateMatrix();
 
-            bodyInst.setMatrixAt(st.instId, studentDummy.matrix);
-            shortsInst.setMatrixAt(st.instId, studentDummy.matrix);
-            headInst.setMatrixAt(st.instId, studentDummy.matrix);
-            visorInst.setMatrixAt(st.instId, studentDummy.matrix);
+              setStudentInstPose(
+                st.instId,
+                sPose.x + leftX * st.lateral,
+                bobY,
+                sPose.z + leftZ * st.lateral,
+                faceRot,
+                st.scale * kFade,
+                swing
+              );
+            }
           }
         }
 
@@ -3293,12 +3602,7 @@
         }
       }
 
-      if (studentInstMeshes) {
-        studentInstMeshes.bodyInst.instanceMatrix.needsUpdate = true;
-        studentInstMeshes.shortsInst.instanceMatrix.needsUpdate = true;
-        studentInstMeshes.headInst.instanceMatrix.needsUpdate = true;
-        studentInstMeshes.visorInst.instanceMatrix.needsUpdate = true;
-      }
+      markStudentInstNeedsUpdate();
 
       const positionedGrades = positionedGradeSet.size;
 
