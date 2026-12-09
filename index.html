@@ -1808,7 +1808,8 @@
         const target = new THREE.Vector3(cls.x, 0.5, cls.z);
         const offsetDir = new THREE.Vector3(cls.x, 0, cls.z).normalize();
         if (offsetDir.lengthSq() < 0.01) offsetDir.set(0, 0, 1);
-        const camPos = target.clone().addScaledVector(offsetDir, 12).add(new THREE.Vector3(0, 11, 0));
+        // 由操場草皮內側往外看休息區，避免被後方校舍或圍牆遮擋
+        const camPos = target.clone().addScaledVector(offsetDir, -14).add(new THREE.Vector3(0, 9, 0));
         flyCameraTo(target, camPos);
       }
     }
