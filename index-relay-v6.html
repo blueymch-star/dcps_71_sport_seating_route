@@ -441,7 +441,7 @@
   <!-- 底部中央：班級進場／退場走位模擬控制列（支援手機版迷你收合） -->
   <div
     id="march-dock"
-    class="bottom-dock-safe fixed left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1rem)] max-w-[660px] bg-slate-900/92 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl p-2.5 sm:p-3 transition-all duration-300"
+    class="bottom-dock-safe fixed left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1rem)] max-w-[660px] bg-slate-900/92 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl p-2.5 sm:p-3 transition-[transform,opacity] duration-300"
   >
     <!-- 頂部列：模式切換 ＋ 迷你狀態/播放（收合時顯示） ＋ 收合鈕 -->
     <div class="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
@@ -547,10 +547,19 @@
   <!-- 底部中央：趣味競賽動線模擬時間軸控制列（開啟趣味競賽且選取年級時自動顯示） -->
   <div
     id="funrace-dock"
-    class="hidden bottom-dock-safe fixed left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1rem)] max-w-[660px] bg-slate-900/92 backdrop-blur-xl border border-emerald-400/35 rounded-2xl shadow-2xl p-2.5 sm:p-3 transition-all duration-300"
+    class="hidden bottom-dock-safe fixed left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1rem)] max-w-[660px] bg-slate-900/92 backdrop-blur-xl border border-emerald-400/35 rounded-2xl shadow-2xl p-2.5 sm:p-3 transition-[transform,opacity] duration-300"
   >
-    <div class="flex items-center justify-between gap-2 min-w-0">
-      <span class="px-2.5 py-1 rounded-xl bg-emerald-600/30 border border-emerald-400/40 text-[11px] font-bold text-emerald-200 shrink-0 whitespace-nowrap">🏃 趣味競賽模擬</span>
+    <div class="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+      <button
+        id="btn-fr-open-panel"
+        type="button"
+        class="px-2.5 py-1 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/45 text-[11px] font-bold text-emerald-200 shrink-0 whitespace-nowrap flex items-center gap-1 active:scale-95 transition"
+        title="展開或收起趣味競賽設定面板"
+      >
+        <span>🏃</span>
+        <span id="fr-dock-grade-label">1年級</span>
+        <span class="text-[10px] opacity-80">⚙</span>
+      </button>
 
       <!-- 迷你收合列專用快捷播放與時間 -->
       <div id="fr-mini-controls" class="hidden flex-1 items-center justify-end gap-1.5 min-w-0">
@@ -568,15 +577,23 @@
       <!-- 桌面版右側狀態摘要 -->
       <span id="fr-sim-status-desktop" class="hidden sm:block flex-1 text-xs font-medium text-emerald-100/90 truncate px-1"></span>
 
-      <button
-        id="btn-fr-collapse"
-        type="button"
-        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 active:scale-95 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
-        title="收合或展開趣味競賽時間軸"
-      >
-        <span id="fr-collapse-text">收合</span>
-        <span id="fr-collapse-icon" class="text-[10px] leading-none">▾</span>
-      </button>
+      <div class="flex items-center gap-1 shrink-0">
+        <button
+          id="btn-fr-collapse"
+          type="button"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 active:scale-95 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
+          title="收合或展開趣味競賽時間軸"
+        >
+          <span id="fr-collapse-text">收合</span>
+          <span id="fr-collapse-icon" class="text-[10px] leading-none">▾</span>
+        </button>
+        <button
+          id="btn-fr-exit"
+          type="button"
+          class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-rose-900/70 border border-white/15 hover:border-rose-400/50 text-slate-300 hover:text-rose-200 active:scale-95 transition shrink-0 whitespace-nowrap"
+          title="結束趣味競賽模擬"
+        >✕</button>
+      </div>
     </div>
 
     <div id="funrace-dock-body" class="mt-2 space-y-2">
@@ -612,7 +629,7 @@
   <!-- 底部中央：大隊接力時間軸與三階段控制列（開啟大隊接力且選取年級時自動顯示） -->
   <div
     id="relay-dock"
-    class="hidden bottom-dock-safe fixed left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1rem)] max-w-[660px] bg-slate-900/92 backdrop-blur-xl border border-sky-400/35 rounded-2xl shadow-2xl p-2.5 sm:p-3 transition-all duration-300"
+    class="hidden bottom-dock-safe fixed left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1rem)] max-w-[660px] bg-slate-900/92 backdrop-blur-xl border border-sky-400/35 rounded-2xl shadow-2xl p-2.5 sm:p-3 transition-[transform,opacity] duration-300"
   >
     <div class="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
       <div id="rl-stage-tabs" class="grid grid-cols-3 gap-0.5 flex-1 sm:flex-none rounded-xl bg-slate-800/90 border border-white/15 p-0.5 min-w-0">
@@ -622,13 +639,21 @@
       </div>
 
       <!-- 迷你收合列專用快捷播放與時間 -->
-      <div id="rl-mini-controls" class="hidden flex-1 items-center justify-between sm:justify-end gap-1.5 min-w-0">
-        <span id="rl-stage-mini-badge" class="sm:hidden px-2 py-1 rounded-lg bg-sky-600/30 border border-sky-400/40 text-[11px] font-bold text-sky-200 whitespace-nowrap shrink-0">① 檢錄</span>
+      <div id="rl-mini-controls" class="hidden flex-1 items-center justify-between sm:justify-end gap-1 min-w-0">
+        <div class="flex items-center gap-1 min-w-0">
+          <span id="rl-stage-mini-badge" class="sm:hidden px-1.5 py-1 rounded-lg bg-sky-600/30 border border-sky-400/40 text-[11px] font-bold text-sky-200 whitespace-nowrap shrink-0">① 檢錄</span>
+          <button
+            id="btn-rl-open-panel-mini"
+            type="button"
+            class="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-[11px] font-bold text-sky-200 whitespace-nowrap shrink-0 active:scale-95 transition"
+            title="開啟或隱藏接力資訊與年級面板"
+          ><span id="rl-dock-grade-mini">3年級</span></button>
+        </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button
             id="btn-rl-play-mini"
             type="button"
-            class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold flex items-center gap-1 active:scale-95 transition shrink-0 whitespace-nowrap"
+            class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold flex items-center gap-1 active:scale-95 transition shrink-0 whitespace-nowrap"
           >
             <span id="rl-play-icon-mini">▶</span>
             <span id="rl-play-label-mini">開始</span>
@@ -640,15 +665,23 @@
       <!-- 桌面版右側狀態摘要 -->
       <span id="rl-status-text-desktop" class="hidden sm:block flex-1 text-xs font-medium text-sky-100/95 truncate px-1"></span>
 
-      <button
-        id="btn-rl-collapse"
-        type="button"
-        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 active:scale-95 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
-        title="收合或展開大隊接力時間軸"
-      >
-        <span id="rl-collapse-text">收合</span>
-        <span id="rl-collapse-icon" class="text-[10px] leading-none">▾</span>
-      </button>
+      <div class="flex items-center gap-1 shrink-0">
+        <button
+          id="btn-rl-collapse"
+          type="button"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 active:scale-95 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
+          title="收合或展開大隊接力時間軸"
+        >
+          <span id="rl-collapse-text">收合</span>
+          <span id="rl-collapse-icon" class="text-[10px] leading-none">▾</span>
+        </button>
+        <button
+          id="btn-rl-exit-mini"
+          type="button"
+          class="hidden sm:hidden px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-rose-900/70 border border-white/15 text-slate-300 hover:text-rose-200 active:scale-95 transition shrink-0 whitespace-nowrap"
+          title="結束大隊接力模擬"
+        >✕</button>
+      </div>
     </div>
 
     <div id="relay-dock-body" class="mt-2 space-y-2">
@@ -657,18 +690,22 @@
       </div>
 
       <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2">
-        <button id="btn-rl-play" type="button" class="order-2 sm:order-1 flex-1 sm:flex-none px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-lg active:scale-95 transition shrink-0 whitespace-nowrap min-h-[36px] sm:min-h-0">
+        <button id="btn-rl-open-panel" type="button" class="order-2 sm:order-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/40 text-sky-200 text-xs font-bold flex items-center gap-1 active:scale-95 transition shrink-0 whitespace-nowrap min-h-[36px] sm:min-h-0" title="開啟或隱藏接力年級、道次與即時戰況面板">
+          <span id="rl-dock-grade-label">3年級</span>
+          <span class="text-[10px] opacity-80">⚙</span>
+        </button>
+        <button id="btn-rl-play" type="button" class="order-3 sm:order-2 flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-lg active:scale-95 transition shrink-0 whitespace-nowrap min-h-[36px] sm:min-h-0">
           <span id="rl-play-icon">▶</span>
           <span id="rl-play-label">開始模擬</span>
         </button>
-        <button id="btn-rl-reset" type="button" class="order-3 sm:order-2 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-semibold active:scale-95 transition shrink-0 whitespace-nowrap min-h-[36px] sm:min-h-0">重播</button>
+        <button id="btn-rl-reset" type="button" class="order-4 sm:order-3 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-semibold active:scale-95 transition shrink-0 whitespace-nowrap min-h-[36px] sm:min-h-0">重播</button>
 
-        <div class="order-1 sm:order-3 w-full sm:w-auto sm:flex-1 flex items-center gap-2 min-w-0 bg-slate-800/45 sm:bg-transparent rounded-xl px-2 sm:px-0 py-0.5 sm:py-0 border border-white/10 sm:border-0">
+        <div class="order-1 sm:order-4 w-full sm:w-auto sm:flex-1 flex items-center gap-2 min-w-0 bg-slate-800/45 sm:bg-transparent rounded-xl px-2 sm:px-0 py-0.5 sm:py-0 border border-white/10 sm:border-0">
           <input id="rl-scrubber" type="range" min="0" max="1000" step="1" value="0" style="--slider-fill-color:#38bdf8;" class="timeline-scrubber flex-1" aria-label="大隊接力模擬時間軸" />
           <span id="rl-sim-time" class="text-[11px] font-mono text-sky-200 tabular-nums whitespace-nowrap shrink-0">00:00 / 00:24</span>
         </div>
 
-        <select id="rl-speed" aria-label="大隊接力倍速" class="order-4 sm:order-4 bg-slate-800 border border-white/15 rounded-xl px-2 py-1.5 sm:py-1 text-[11px] font-mono font-bold text-amber-300 focus:outline-none cursor-pointer shrink-0 min-h-[36px] sm:min-h-0">
+        <select id="rl-speed" aria-label="大隊接力倍速" class="order-5 sm:order-5 bg-slate-800 border border-white/15 rounded-xl px-2 py-1.5 sm:py-1 text-[11px] font-mono font-bold text-amber-300 focus:outline-none cursor-pointer shrink-0 min-h-[36px] sm:min-h-0">
           <option value="0.5">0.5x</option>
           <option value="1" selected>1.0x</option>
           <option value="1.5">1.5x</option>
@@ -676,6 +713,7 @@
           <option value="3">3.0x</option>
           <option value="4">4.0x</option>
         </select>
+        <button id="btn-rl-exit" type="button" class="order-6 sm:order-6 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-900/70 border border-white/15 hover:border-rose-400/50 text-slate-300 hover:text-rose-200 text-xs font-semibold active:scale-95 transition shrink-0 whitespace-nowrap min-h-[36px] sm:min-h-0" title="結束大隊接力模擬並回到進退場控制">✕</button>
       </div>
     </div>
   </div>
@@ -692,7 +730,7 @@
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
           <h2 class="text-xs sm:text-sm font-bold text-white truncate">71校慶 趣味競賽場地佈置</h2>
         </div>
-        <p class="text-[10px] text-emerald-200/80 truncate sm:whitespace-normal">終點對齊首班基準點(Z:+14.1m)｜遠端→主校舍｜左至右甲→戊</p>
+        <p id="funrace-panel-subtitle" class="text-[10px] text-emerald-200/80 truncate sm:whitespace-normal">終點對齊首班基準點(Z:+14.1m)｜遠端→主校舍｜左至右甲→戊</p>
       </div>
       <div class="flex items-center gap-1 shrink-0">
         <button id="btn-collapse-funrace" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 hover:bg-slate-700 border border-white/15 text-slate-200 transition flex items-center gap-1" title="收合或展開趣味競賽面板">
@@ -840,7 +878,7 @@
           <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
           <h2 class="text-xs sm:text-sm font-bold text-white truncate">71校慶 3–5年級大隊接力動線模擬</h2>
         </div>
-        <p class="text-[10px] text-sky-200/80 truncate sm:whitespace-normal">起終點左下直彎切點｜2–6道起跑｜16棒(1–8女・9–16男)</p>
+        <p id="relay-panel-subtitle" class="text-[10px] text-sky-200/80 truncate sm:whitespace-normal">起終點左下直彎切點｜2–6道起跑｜16棒(1–8女・9–16男)</p>
       </div>
       <div class="flex items-center gap-1 shrink-0">
         <button id="btn-collapse-relay" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 hover:bg-slate-700 border border-white/15 text-slate-200 transition flex items-center gap-1" title="收合或展開大隊接力面板">
@@ -4802,18 +4840,34 @@
     function syncTopModeButtonsUI() {
       const frBtn = document.getElementById('btn-toggle-funrace');
       const rlBtn = document.getElementById('btn-toggle-relay');
-      if (frBtn) frBtn.classList.toggle('ring-2', funRacePanelOpen);
-      if (frBtn) frBtn.classList.toggle('ring-emerald-300', funRacePanelOpen);
-      if (rlBtn) rlBtn.classList.toggle('ring-2', relayPanelOpen);
-      if (rlBtn) rlBtn.classList.toggle('ring-sky-300', relayPanelOpen);
+      const frActive = activeFunRaceGrade > 0 || funRacePanelOpen;
+      const rlActive = activeRelayGrade > 0 || relayPanelOpen;
+      if (frBtn) {
+        frBtn.classList.toggle('ring-2', frActive);
+        frBtn.classList.toggle('ring-emerald-300', frActive);
+      }
+      if (rlBtn) {
+        rlBtn.classList.toggle('ring-2', rlActive);
+        rlBtn.classList.toggle('ring-sky-300', rlActive);
+      }
+      const frDockOpenBtn = document.getElementById('btn-fr-open-panel');
+      if (frDockOpenBtn) {
+        frDockOpenBtn.classList.toggle('ring-2', funRacePanelOpen);
+        frDockOpenBtn.classList.toggle('ring-emerald-300/80', funRacePanelOpen);
+      }
+      const rlDockOpenBtn = document.getElementById('btn-rl-open-panel');
+      if (rlDockOpenBtn) {
+        rlDockOpenBtn.classList.toggle('ring-2', relayPanelOpen);
+        rlDockOpenBtn.classList.toggle('ring-sky-300/80', relayPanelOpen);
+      }
     }
 
     function syncBottomDocksVisibility() {
       const marchDock = document.getElementById('march-dock');
       const frDock = document.getElementById('funrace-dock');
       const rlDock = document.getElementById('relay-dock');
-      const showFr = funRacePanelOpen && activeFunRaceGrade > 0;
-      const showRl = relayPanelOpen && activeRelayGrade > 0;
+      const showFr = activeFunRaceGrade > 0;
+      const showRl = activeRelayGrade > 0;
       if (frDock) frDock.classList.toggle('hidden', !showFr);
       if (rlDock) rlDock.classList.toggle('hidden', !showRl);
       if (marchDock) marchDock.classList.toggle('hidden', showFr || showRl);
@@ -5654,6 +5708,8 @@
 
       document.getElementById('fr-title').textContent = spec.title;
       document.getElementById('fr-type-badge').textContent = spec.badge;
+      const frDockGradeEl = document.getElementById('fr-dock-grade-label');
+      if (frDockGradeEl) frDockGradeEl.textContent = `${activeFunRaceGrade}年級`;
       document.getElementById('fr-meta-players').textContent = spec.players;
       document.getElementById('fr-meta-dims').textContent =
         `賽道 ${spec.distance}m｜交接區 ${cfg.handoffDepth.toFixed(1)}m｜道距 ${cfg.laneSpacing.toFixed(1)}m（5道寬 ${(cfg.laneSpacing * 5).toFixed(1)}m）`;
@@ -5714,9 +5770,11 @@
 
       const syncFunRaceCollapseUI = () => {
         const wrap = document.getElementById('funrace-collapsible-wrap');
+        const sub = document.getElementById('funrace-panel-subtitle');
         const cText = document.getElementById('funrace-collapse-text');
         const cIcon = document.getElementById('funrace-collapse-icon');
         if (wrap) wrap.classList.toggle('hidden', funRacePanelCollapsed);
+        if (sub) sub.classList.toggle('hidden', funRacePanelCollapsed);
         if (cText) cText.textContent = funRacePanelCollapsed ? '展開' : '收合';
         if (cIcon) cIcon.textContent = funRacePanelCollapsed ? '▴' : '▾';
       };
@@ -5727,12 +5785,27 @@
       });
 
       document.getElementById('btn-toggle-funrace').addEventListener('click', () => {
-        togglePanel(!funRacePanelOpen);
-        if (funRacePanelOpen && activeFunRaceGrade === 0) {
+        if (activeFunRaceGrade === 0) {
+          togglePanel(true);
           selectFunRaceGrade(1);
+        } else {
+          togglePanel(!funRacePanelOpen);
         }
       });
-      document.getElementById('btn-close-funrace').addEventListener('click', () => togglePanel(false));
+      document.getElementById('btn-close-funrace').addEventListener('click', () => {
+        togglePanel(false);
+        if (activeFunRaceGrade > 0) {
+          showToast('已隱藏趣味競賽面板（下方時間軸保留，點「🏃 ' + activeFunRaceGrade + '年級 ⚙」可重開）');
+        }
+      });
+      document.getElementById('btn-fr-open-panel').addEventListener('click', () => {
+        togglePanel(!funRacePanelOpen);
+      });
+      document.getElementById('btn-fr-exit').addEventListener('click', () => {
+        funRacePanelOpen = false;
+        panel.classList.add('hidden');
+        selectFunRaceGrade(0);
+      });
 
       // 俯視中央草皮賽道（從主校舍 +Z 側俯瞰，左到右正好對應 甲→戊）
       document.getElementById('btn-fr-focus').addEventListener('click', () => {
@@ -7688,6 +7761,10 @@
       document.getElementById('rl-info-title').textContent = spec.title;
       document.getElementById('rl-info-badge').textContent = spec.badge;
       document.getElementById('rl-rules-note').textContent = spec.rules;
+      const rlDockGradeEl = document.getElementById('rl-dock-grade-label');
+      if (rlDockGradeEl) rlDockGradeEl.textContent = `${activeRelayGrade}年級`;
+      const rlDockGradeMiniEl = document.getElementById('rl-dock-grade-mini');
+      if (rlDockGradeMiniEl) rlDockGradeMiniEl.textContent = `${activeRelayGrade}年級`;
 
       document.querySelectorAll('.rl-stage-btn').forEach((btn) => {
         const active = btn.dataset.rlStage === relayStage;
@@ -7740,9 +7817,11 @@
 
       const syncRelayCollapseUI = () => {
         const wrap = document.getElementById('relay-collapsible-wrap');
+        const sub = document.getElementById('relay-panel-subtitle');
         const cText = document.getElementById('relay-collapse-text');
         const cIcon = document.getElementById('relay-collapse-icon');
         if (wrap) wrap.classList.toggle('hidden', relayPanelCollapsed);
+        if (sub) sub.classList.toggle('hidden', relayPanelCollapsed);
         if (cText) cText.textContent = relayPanelCollapsed ? '展開' : '收合';
         if (cIcon) cIcon.textContent = relayPanelCollapsed ? '▴' : '▾';
       };
@@ -7753,12 +7832,29 @@
       });
 
       document.getElementById('btn-toggle-relay').addEventListener('click', () => {
-        togglePanel(!relayPanelOpen);
-        if (relayPanelOpen && activeRelayGrade === 0) {
+        if (activeRelayGrade === 0) {
+          togglePanel(true);
           selectRelayGrade(3);
+        } else {
+          togglePanel(!relayPanelOpen);
         }
       });
-      document.getElementById('btn-close-relay').addEventListener('click', () => togglePanel(false));
+      document.getElementById('btn-close-relay').addEventListener('click', () => {
+        togglePanel(false);
+        if (activeRelayGrade > 0) {
+          showToast('已隱藏接力資訊面板（下方時間軸保留，點「' + activeRelayGrade + '年級 ⚙」可重開）');
+        }
+      });
+      const toggleRlPanelFromDock = () => togglePanel(!relayPanelOpen);
+      document.getElementById('btn-rl-open-panel').addEventListener('click', toggleRlPanelFromDock);
+      document.getElementById('btn-rl-open-panel-mini').addEventListener('click', toggleRlPanelFromDock);
+      const exitRelayMode = () => {
+        relayPanelOpen = false;
+        panel.classList.add('hidden');
+        selectRelayGrade(0);
+      };
+      document.getElementById('btn-rl-exit').addEventListener('click', exitRelayMode);
+      document.getElementById('btn-rl-exit-mini').addEventListener('click', exitRelayMode);
 
       document.querySelectorAll('.rl-stage-btn').forEach((btn) => {
         btn.addEventListener('click', () => selectRelayStage(btn.dataset.rlStage));
@@ -7810,6 +7906,7 @@
         const body = document.getElementById('relay-dock-body');
         const mini = document.getElementById('rl-mini-controls');
         const stageTabs = document.getElementById('rl-stage-tabs');
+        const exitMini = document.getElementById('btn-rl-exit-mini');
         const deskStatus = document.getElementById('rl-status-text-desktop');
         const cText = document.getElementById('rl-collapse-text');
         const cIcon = document.getElementById('rl-collapse-icon');
@@ -7821,6 +7918,10 @@
         if (mini) {
           mini.classList.toggle('hidden', !relayDockCollapsed);
           mini.classList.toggle('flex', relayDockCollapsed);
+        }
+        if (exitMini) {
+          exitMini.classList.toggle('hidden', !relayDockCollapsed);
+          exitMini.classList.toggle('sm:hidden', false);
         }
         if (deskStatus) deskStatus.classList.toggle('sm:hidden', relayDockCollapsed);
         if (cText) cText.textContent = relayDockCollapsed ? '展開' : '收合';
