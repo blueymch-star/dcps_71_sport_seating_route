@@ -27,8 +27,20 @@
       -webkit-tap-highlight-color: transparent;
     }
     :root {
-      --top-ui-bottom: 132px;
+      --top-ui-bottom: 64px;
+      --left-ui-bottom: 64px;
+      --right-ui-bottom: 108px;
       --bottom-ui-top: calc(100dvh - 180px);
+    }
+    h1, h2, h3 {
+      text-wrap: balance;
+    }
+    p {
+      text-wrap: pretty;
+    }
+    :where(button, select, input):focus-visible {
+      outline: 2px solid #38bdf8;
+      outline-offset: 2px;
     }
     html, body {
       margin: 0;
@@ -188,107 +200,181 @@
   <!-- 懸浮 2D 班級標籤層 -->
   <div id="labels-layer"></div>
 
-  <!-- 右上角工具列：日照模擬 + 快捷視角 -->
-  <div id="top-toolbar" class="fixed top-[max(0.75rem,env(safe-area-inset-top,0px))] right-3 z-20 flex flex-col items-end gap-1.5 sm:gap-2 w-[calc(100vw-4.5rem)] sm:w-auto max-w-[calc(100vw-4.5rem)]">
-    <!-- 日照陰影模擬器（依新竹香山經緯度與遠端 243° 西南方位計算，正北在右下角） -->
-    <div class="w-full sm:w-auto bg-slate-900/90 backdrop-blur-xl border border-white/15 rounded-2xl px-2.5 sm:px-3 py-1.5 sm:py-2 shadow-2xl flex flex-col items-end gap-1">
-      <div class="w-full sm:w-auto flex items-center gap-1.5 sm:gap-2">
-        <!-- 動態同步指北針 -->
-        <div
-          id="compass-dial"
-          class="relative w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-slate-800/90 border border-white/20 flex items-center justify-center shrink-0"
-          title="即時指北針（紅針指向正北 0°，全景預設正北在右下角）"
-        >
-          <span class="text-[8px] font-bold text-rose-400 absolute -top-0.5 leading-none">N</span>
-          <div class="w-0.5 h-3 sm:h-3.5 rounded-full bg-gradient-to-b from-rose-500 via-rose-500 to-slate-400"></div>
+  <!-- 頂部控制列（整合標題卡、面板開關與工具下拉／桌面工具列） -->
+  <header
+    id="main-header"
+    class="fixed top-0 left-0 right-0 z-30 pointer-events-none pt-[max(0.5rem,env(safe-area-inset-top,0px))] pb-1 pl-[max(0.625rem,env(safe-area-inset-left,0px))] pr-[max(0.625rem,env(safe-area-inset-right,0px))] md:p-3.5 flex items-start justify-between gap-1.5 md:gap-2"
+  >
+    <!-- 左側標題卡（手機預設精簡單列，點箭頭展開副標） -->
+    <div
+      id="header-title-card"
+      class="pointer-events-auto min-w-0 flex-1 md:flex-initial md:max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-2.5 md:px-3 py-1.5 md:py-2 shadow-xl transition-all"
+    >
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 md:gap-2 min-w-0">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <h1 class="text-xs md:text-sm font-bold tracking-wide text-white truncate">
+            <span class="md:hidden">71 校慶操場 3D</span>
+            <span class="hidden md:inline">71 校慶操場 33 班與賽道 3D</span>
+          </h1>
         </div>
-        <select
-          id="sun-month"
-          aria-label="選擇月份"
-          class="bg-slate-800 border border-white/15 rounded-lg px-1.5 py-0.5 text-[11px] font-semibold text-slate-100 focus:outline-none focus:border-amber-400 cursor-pointer shrink-0"
-        >
-          <option value="1">1月</option>
-          <option value="2">2月</option>
-          <option value="3">3月</option>
-          <option value="4">4月</option>
-          <option value="5">5月</option>
-          <option value="6">6月</option>
-          <option value="7">7月</option>
-          <option value="8">8月</option>
-          <option value="9">9月</option>
-          <option value="10">10月</option>
-          <option value="11">11月</option>
-          <option value="12" selected>12月</option>
-        </select>
-        <div class="flex items-center gap-1 shrink-0">
-          <span class="text-amber-400 text-xs sm:text-sm" aria-hidden="true">☀</span>
-          <span id="sun-time-label" class="text-[11px] sm:text-xs font-mono font-bold text-amber-300 w-10 sm:w-11 text-center tabular-nums">09:30</span>
-        </div>
-        <input
-          id="sun-slider"
-          type="range"
-          min="7"
-          max="17"
-          step="0.25"
-          value="9.5"
-          class="flex-1 min-w-0 sm:w-28 h-1.5 bg-slate-700 rounded-lg accent-amber-400 cursor-pointer"
-          aria-label="日照時間模擬"
-        />
+        <button
+          id="btn-title-collapse"
+          type="button"
+          aria-label="收合或展開標題說明"
+          aria-expanded="false"
+          class="min-w-[32px] min-h-[32px] md:min-w-[26px] md:min-h-[26px] flex items-center justify-center rounded-lg bg-slate-800/80 md:bg-transparent border border-slate-700/60 md:border-transparent text-slate-300 hover:text-white hover:bg-slate-800 text-[10px] font-bold shrink-0 transition"
+          title="收合/展開標題說明"
+        >▾</button>
       </div>
-      <div id="sun-meta" class="w-full sm:w-auto text-[10px] font-mono text-slate-300/90 flex items-center justify-between sm:justify-end gap-2">
-        <span class="hidden sm:inline">新竹香山｜遠端 243°西南（北在右下）</span>
-        <span class="sm:hidden text-slate-400">香山 243°西南</span>
-        <span id="sun-angles" class="text-amber-200/90 tabular-nums whitespace-nowrap">方位 --° 仰角 --°</span>
-      </div>
+      <p class="header-collapsible hidden text-[10px] md:text-[11px] text-slate-300 mt-1 leading-snug">
+        實測1:1(58.4×29.2m草皮・6道7.3m)｜班寬3.0m · 33班900席
+      </p>
     </div>
 
-    <!-- 快捷視角與開關 -->
-    <div class="w-full sm:w-auto bg-slate-900/90 backdrop-blur-xl border border-white/15 rounded-2xl p-1 shadow-2xl grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:justify-end sm:items-center">
-      <button id="btn-view-overview" type="button" class="px-1.5 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-100 hover:bg-violet-600/80 active:scale-95 transition whitespace-nowrap text-center" title="全景俯視">全景</button>
-      <button id="btn-view-podium" type="button" class="px-1.5 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-rose-200 hover:bg-rose-600/80 active:scale-95 transition whitespace-nowrap text-center" title="切換至司令台視角觀看進場致敬">司令台</button>
-      <button id="btn-view-top" type="button" class="px-1.5 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-100 hover:bg-violet-600/80 active:scale-95 transition whitespace-nowrap text-center" title="正上方平面圖（核對 3m 寬與 50cm 走道）">平面圖</button>
-      <button id="btn-toggle-labels" type="button" class="px-1.5 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-100 hover:bg-violet-600/80 active:scale-95 transition whitespace-nowrap text-center" title="顯示或隱藏休息區班級牌">隱藏牌</button>
-      <button id="btn-toggle-aisles" type="button" class="px-1.5 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-amber-300 hover:bg-violet-600/80 active:scale-95 transition whitespace-nowrap text-center" title="顯示或隱藏 50cm 走道標線">隱藏走道</button>
-      <button id="btn-toggle-funrace" type="button" class="px-1.5 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-emerald-600/90 hover:bg-emerald-500 text-white active:scale-95 transition whitespace-nowrap text-center" title="開啟或關閉 1-6 年級趣味競賽 3D 場地佈置">趣味競賽</button>
-      <button id="btn-toggle-relay" type="button" class="px-1.5 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-sky-600/90 hover:bg-sky-500 text-white active:scale-95 transition whitespace-nowrap text-center" title="開啟或關閉 3-5 年級大隊接力 3D 動線與搶道模擬">大隊接力</button>
-      <button id="btn-toggle-march-dock" type="button" class="px-1.5 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-violet-600/90 hover:bg-violet-500 text-white active:scale-95 transition whitespace-nowrap text-center" title="展開或收合進場走位模擬面板">進場控制</button>
+    <!-- 右側動作區（面板開關 + 手機工具下拉 / 桌機工具列） -->
+    <div id="header-right-area" class="pointer-events-auto shrink-0 flex items-center md:items-start gap-1.5 md:gap-2 relative">
+      <!-- 班級排位面板開關 -->
+      <button
+        id="btn-toggle-sidebar"
+        type="button"
+        aria-expanded="false"
+        aria-pressed="false"
+        aria-controls="sidebar"
+        class="min-h-[40px] md:min-h-[38px] bg-slate-900/90 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 md:px-3 py-1.5 text-[11px] md:text-xs font-bold text-slate-200 flex items-center gap-1.5 shadow-lg active:scale-95 transition whitespace-nowrap shrink-0"
+        title="展開或收合 33 班椅子排位面板"
+      >
+        <span id="sidebar-btn-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0 transition-colors"></span>
+        <span class="md:hidden">面板</span>
+        <span class="hidden md:inline">班級面板</span>
+      </button>
+
+      <!-- 手機專用工具選單開關 -->
+      <button
+        id="btn-mobile-tools"
+        type="button"
+        aria-expanded="false"
+        aria-controls="header-toolbar-wrap"
+        aria-haspopup="true"
+        class="md:hidden min-h-[40px] bg-slate-900/90 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 flex items-center gap-1 shadow-lg active:scale-95 transition whitespace-nowrap shrink-0"
+      >
+        <span>工具</span>
+        <span id="mobile-tools-chevron" class="text-[10px] text-slate-400 transition-transform" aria-hidden="true">▾</span>
+      </button>
+
+      <!-- 右側工具按鈕與日照模擬（手機為下拉浮動卡，桌機為右側展開工具區） -->
+      <div
+        id="header-toolbar-wrap"
+        class="hidden md:flex flex-col items-stretch md:items-end gap-2 md:gap-1.5 absolute md:static top-full right-0 mt-1.5 md:mt-0 w-[min(19.5rem,calc(100vw-1.25rem))] md:w-auto p-2.5 md:p-0 bg-slate-900/95 md:bg-transparent backdrop-blur-xl md:backdrop-blur-none border border-slate-700/85 md:border-0 rounded-2xl md:rounded-none shadow-2xl md:shadow-none z-30"
+      >
+        <!-- 快捷視角、圖層與活動模擬工具列 -->
+        <div
+          role="toolbar"
+          aria-label="場地視角與模擬工具"
+          class="flex flex-col md:flex-row md:flex-wrap items-stretch md:items-center md:justify-end gap-1.5 md:bg-slate-900/90 md:backdrop-blur-xl md:border md:border-slate-700/80 md:rounded-2xl md:p-1 md:shadow-2xl"
+        >
+          <div role="group" aria-label="快捷視角" class="grid grid-cols-3 md:flex items-center gap-1 bg-slate-950/65 md:bg-transparent border border-slate-800 md:border-0 rounded-xl md:rounded-none p-1 md:p-0">
+            <button id="btn-view-overview" type="button" class="min-h-[36px] md:min-h-[30px] px-2 md:px-2.5 py-1.5 md:py-1 rounded-lg md:rounded-xl text-[11px] md:text-xs font-semibold text-slate-100 hover:bg-violet-600/80 active:scale-95 transition whitespace-nowrap text-center" title="全景俯視">全景</button>
+            <button id="btn-view-podium" type="button" class="min-h-[36px] md:min-h-[30px] px-2 md:px-2.5 py-1.5 md:py-1 rounded-lg md:rounded-xl text-[11px] md:text-xs font-semibold text-rose-200 hover:bg-rose-600/80 active:scale-95 transition whitespace-nowrap text-center" title="切換至司令台視角觀看進場致敬">司令台</button>
+            <button id="btn-view-top" type="button" class="min-h-[36px] md:min-h-[30px] px-2 md:px-2.5 py-1.5 md:py-1 rounded-lg md:rounded-xl text-[11px] md:text-xs font-semibold text-slate-100 hover:bg-violet-600/80 active:scale-95 transition whitespace-nowrap text-center" title="正上方平面圖（核對 3m 寬與 50cm 走道）">平面圖</button>
+          </div>
+
+          <span role="separator" aria-orientation="vertical" class="hidden md:block w-px h-5 bg-slate-700/80 mx-0.5"></span>
+
+          <div role="group" aria-label="圖層顯示" class="grid grid-cols-2 md:flex items-center gap-1 bg-slate-950/65 md:bg-transparent border border-slate-800 md:border-0 rounded-xl md:rounded-none p-1 md:p-0">
+            <button id="btn-toggle-labels" type="button" aria-pressed="true" class="min-h-[36px] md:min-h-[30px] px-2 md:px-2.5 py-1.5 md:py-1 rounded-lg md:rounded-xl text-[11px] md:text-xs font-semibold text-slate-100 hover:bg-violet-600/80 active:scale-95 transition whitespace-nowrap text-center" title="顯示或隱藏休息區班級牌">隱藏牌</button>
+            <button id="btn-toggle-aisles" type="button" aria-pressed="true" class="min-h-[36px] md:min-h-[30px] px-2 md:px-2.5 py-1.5 md:py-1 rounded-lg md:rounded-xl text-[11px] md:text-xs font-semibold text-amber-300 hover:bg-violet-600/80 active:scale-95 transition whitespace-nowrap text-center" title="顯示或隱藏 50cm 走道標線">隱藏走道</button>
+          </div>
+
+          <span role="separator" aria-orientation="vertical" class="hidden md:block w-px h-5 bg-slate-700/80 mx-0.5"></span>
+
+          <div role="group" aria-label="活動模擬" class="grid grid-cols-3 md:flex items-center gap-1 bg-slate-950/65 md:bg-transparent border border-slate-800 md:border-0 rounded-xl md:rounded-none p-1 md:p-0">
+            <button id="btn-toggle-funrace" type="button" aria-pressed="false" class="min-h-[36px] md:min-h-[30px] px-1.5 md:px-2.5 py-1.5 md:py-1 rounded-lg md:rounded-xl text-[11px] md:text-xs font-bold bg-emerald-600/90 hover:bg-emerald-500 text-white active:scale-95 transition whitespace-nowrap text-center" title="開啟或關閉 1-6 年級趣味競賽 3D 場地佈置">趣味競賽</button>
+            <button id="btn-toggle-relay" type="button" aria-pressed="false" class="min-h-[36px] md:min-h-[30px] px-1.5 md:px-2.5 py-1.5 md:py-1 rounded-lg md:rounded-xl text-[11px] md:text-xs font-bold bg-sky-600/90 hover:bg-sky-500 text-white active:scale-95 transition whitespace-nowrap text-center" title="開啟或關閉 3-5 年級大隊接力 3D 動線與搶道模擬">大隊接力</button>
+            <button id="btn-toggle-march-dock" type="button" aria-pressed="true" class="min-h-[36px] md:min-h-[30px] px-1.5 md:px-2.5 py-1.5 md:py-1 rounded-lg md:rounded-xl text-[11px] md:text-xs font-bold bg-violet-600/90 hover:bg-violet-500 text-white active:scale-95 transition whitespace-nowrap text-center" title="展開或收合進場走位模擬面板">進場控制</button>
+          </div>
+        </div>
+
+        <!-- 日照陰影模擬器（依新竹香山經緯度與遠端 243° 西南方位計算，正北在右下角） -->
+        <div class="w-full md:w-auto bg-slate-950/65 md:bg-slate-900/90 md:backdrop-blur-xl border border-slate-800 md:border-slate-700/80 rounded-xl md:rounded-2xl px-2.5 md:px-3 py-2 md:py-1.5 md:shadow-2xl flex flex-col items-stretch md:items-end gap-1">
+          <div class="w-full md:w-auto flex items-center gap-1.5 md:gap-2">
+            <!-- 動態同步指北針 -->
+            <div
+              id="compass-dial"
+              class="relative w-6 h-6 md:w-7 md:h-7 rounded-full bg-slate-800/90 border border-white/20 flex items-center justify-center shrink-0"
+              title="即時指北針（紅針指向正北 0°，全景預設正北在右下角）"
+            >
+              <span class="text-[8px] font-bold text-rose-400 absolute -top-0.5 leading-none">N</span>
+              <div class="w-0.5 h-3 md:h-3.5 rounded-full bg-gradient-to-b from-rose-500 via-rose-500 to-slate-400"></div>
+            </div>
+            <select
+              id="sun-month"
+              aria-label="選擇月份"
+              class="bg-slate-800 border border-white/15 rounded-lg px-1.5 py-1 md:py-0.5 text-[11px] font-semibold text-slate-100 focus:outline-none focus:border-amber-400 cursor-pointer shrink-0"
+            >
+              <option value="1">1月</option>
+              <option value="2">2月</option>
+              <option value="3">3月</option>
+              <option value="4">4月</option>
+              <option value="5">5月</option>
+              <option value="6">6月</option>
+              <option value="7">7月</option>
+              <option value="8">8月</option>
+              <option value="9">9月</option>
+              <option value="10">10月</option>
+              <option value="11">11月</option>
+              <option value="12" selected>12月</option>
+            </select>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-amber-400 text-xs md:text-sm" aria-hidden="true">☀</span>
+              <span id="sun-time-label" class="text-[11px] md:text-xs font-mono font-bold text-amber-300 w-10 md:w-11 text-center tabular-nums">09:30</span>
+            </div>
+            <input
+              id="sun-slider"
+              type="range"
+              min="7"
+              max="17"
+              step="0.25"
+              value="9.5"
+              class="flex-1 min-w-0 md:w-28 h-2 md:h-1.5 bg-slate-700 rounded-lg accent-amber-400 cursor-pointer"
+              aria-label="日照時間模擬"
+            />
+          </div>
+          <div id="sun-meta" class="w-full md:w-auto text-[10px] font-mono text-slate-300/90 flex items-center justify-between md:justify-end gap-2">
+            <span class="hidden md:inline">新竹香山｜遠端 243°西南（北在右下）</span>
+            <span class="md:hidden text-slate-400">香山 243°西南</span>
+            <span id="sun-angles" class="text-amber-200/90 tabular-nums whitespace-nowrap">方位 --° 仰角 --°</span>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
+  </header>
 
   <!-- 司令台致敬播報橫幅 -->
   <div
     id="salute-banner"
-    class="fixed top-4 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-amber-400/60 shadow-2xl flex items-center gap-2.5 opacity-0 pointer-events-none transition-all duration-300 -translate-y-2"
+    class="fixed top-[var(--top-ui-bottom,4.25rem)] left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-amber-400/60 shadow-2xl flex items-center gap-2.5 opacity-0 pointer-events-none transition-all duration-300 -translate-y-2"
   >
     <span id="salute-dot" class="w-3 h-3 rounded-full bg-amber-400 animate-ping shrink-0"></span>
     <span id="salute-text" class="text-xs sm:text-sm font-bold text-amber-200 tracking-wide whitespace-nowrap">六年級（601–605）通過司令台致敬中！</span>
   </div>
 
-  <!-- 左上角行動版側欄開關 -->
-  <button
-    id="btn-toggle-sidebar"
-    type="button"
-    class="fixed top-[max(0.75rem,env(safe-area-inset-top,0px))] left-3 z-40 w-10 h-10 rounded-2xl bg-slate-900/90 backdrop-blur-xl border border-white/15 shadow-2xl flex items-center justify-center text-slate-100 hover:bg-violet-600/80 active:scale-95 transition"
-    title="展開或收合班級清單"
-  >
-    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-    </svg>
-  </button>
-
   <!-- 左側可收合控制面板 -->
   <aside
     id="sidebar"
-    class="fixed top-16 left-3 bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] z-30 w-[calc(100vw-1.5rem)] max-w-[300px] bg-slate-900/92 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300"
+    class="fixed top-[var(--left-ui-bottom,4.25rem)] left-3 bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] z-30 w-[calc(100vw-1.5rem)] max-w-[300px] bg-slate-900/92 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300"
   >
     <!-- 標題與總覽數據列 -->
     <div class="p-3.5 border-b border-white/10 shrink-0">
       <div class="flex items-center justify-between gap-2">
-        <div>
-          <h1 class="text-sm sm:text-base font-bold text-white tracking-wide">運動會 33 班椅子排位</h1>
+        <div class="min-w-0">
+          <h2 class="text-sm sm:text-base font-bold text-white tracking-wide">運動會 33 班椅子排位</h2>
           <p class="text-[11px] text-slate-400">實測1:1(58.4×29.2m草皮・6道7.3m)｜班寬3.0m</p>
         </div>
-        <span id="mode-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">檢視中</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="mode-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">檢視中</span>
+          <button id="btn-close-sidebar" type="button" aria-label="關閉班級面板" class="md:hidden min-w-[30px] min-h-[30px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-bold transition">✕</button>
+        </div>
       </div>
 
       <!-- 數據統計卡片 -->
@@ -721,7 +807,7 @@
   <!-- 趣味競賽 3D 場地佈置與器材規劃面板 -->
   <section
     id="funrace-panel"
-    class="mobile-bounded-panel fixed top-[104px] right-3 z-20 w-[calc(100vw-1.5rem)] max-w-[340px] max-h-[calc(100dvh-120px)] bg-slate-900/92 backdrop-blur-xl border border-emerald-400/35 rounded-2xl shadow-2xl flex flex-col overflow-hidden hidden"
+    class="mobile-bounded-panel fixed top-[var(--right-ui-bottom,112px)] right-3 z-20 w-[calc(100vw-1.5rem)] max-w-[340px] max-h-[calc(100dvh-128px)] bg-slate-900/92 backdrop-blur-xl border border-emerald-400/35 rounded-2xl shadow-2xl flex flex-col overflow-hidden hidden"
   >
     <!-- 標題列 -->
     <div class="px-3.5 py-2 sm:py-2.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0 bg-emerald-950/40">
@@ -869,7 +955,7 @@
   <!-- 大隊接力 3D 賽道、搶道與進退場動線模擬面板 -->
   <section
     id="relay-panel"
-    class="mobile-bounded-panel fixed top-[104px] right-3 z-20 w-[calc(100vw-1.5rem)] max-w-[355px] max-h-[calc(100dvh-120px)] bg-slate-900/92 backdrop-blur-xl border border-sky-400/35 rounded-2xl shadow-2xl flex flex-col overflow-hidden hidden"
+    class="mobile-bounded-panel fixed top-[var(--right-ui-bottom,112px)] right-3 z-20 w-[calc(100vw-1.5rem)] max-w-[355px] max-h-[calc(100dvh-128px)] bg-slate-900/92 backdrop-blur-xl border border-sky-400/35 rounded-2xl shadow-2xl flex flex-col overflow-hidden hidden"
   >
     <!-- 標題列 -->
     <div class="px-3.5 py-2 sm:py-2.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0 bg-sky-950/45">
@@ -939,7 +1025,7 @@
   </section>
 
   <!-- Toast 提示訊息 -->
-  <div id="toast" class="fixed top-[max(4rem,env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] text-center px-4 py-2 rounded-2xl bg-slate-900/95 border border-violet-400/40 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+  <div id="toast" class="fixed top-[var(--top-ui-bottom,4rem)] left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] text-center px-4 py-2 rounded-2xl bg-slate-900/95 border border-violet-400/40 text-xs font-semibold text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
 
   <!-- 載入遮罩 -->
   <div id="loading-overlay" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center transition-opacity duration-500">
@@ -1109,6 +1195,8 @@
     let marchRoutesVisible = true;
     let marchDockVisible = true;
     let marchDockCollapsed = false;
+    let sidebarOpen = window.innerWidth >= 768;
+    let isMobileToolsOpen = false;
     let marchUnits = [];             // 33 班進場 3D 物件與路徑資料
     let marchRootGroup = null;       // 進場隊伍總群組
     let marchRouteGroup = null;      // 地面進場動線導引箭頭群組
@@ -2493,16 +2581,115 @@
     // =========================================================================
     // 10. 綁定所有介面按鈕與彈窗事件
     // =========================================================================
+    function syncSidebarToggleUI() {
+      const sidebar = document.getElementById('sidebar');
+      const toggleBtn = document.getElementById('btn-toggle-sidebar');
+      const dot = document.getElementById('sidebar-btn-dot');
+      if (sidebar) sidebar.classList.toggle('-translate-x-[120%]', !sidebarOpen);
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-expanded', String(sidebarOpen));
+        toggleBtn.setAttribute('aria-pressed', String(sidebarOpen));
+        toggleBtn.classList.toggle('border-emerald-400/75', sidebarOpen);
+        toggleBtn.classList.toggle('bg-emerald-950/75', sidebarOpen);
+        toggleBtn.classList.toggle('text-white', sidebarOpen);
+        toggleBtn.classList.toggle('border-slate-700/80', !sidebarOpen);
+        toggleBtn.classList.toggle('bg-slate-900/90', !sidebarOpen);
+        toggleBtn.classList.toggle('text-slate-200', !sidebarOpen);
+      }
+      if (dot) {
+        dot.classList.toggle('bg-emerald-400', sidebarOpen);
+        dot.classList.toggle('bg-slate-400', !sidebarOpen);
+      }
+    }
+
+    function setSidebarOpen(open) {
+      sidebarOpen = Boolean(open);
+      if (sidebarOpen && window.innerWidth < 768) {
+        funRacePanelOpen = false;
+        relayPanelOpen = false;
+        const frPanel = document.getElementById('funrace-panel');
+        const rlPanel = document.getElementById('relay-panel');
+        if (frPanel) frPanel.classList.add('hidden');
+        if (rlPanel) rlPanel.classList.add('hidden');
+        syncTopModeButtonsUI();
+      }
+      syncSidebarToggleUI();
+    }
+
+    function setMobileToolsOpen(open) {
+      const canDrop = window.innerWidth < 768;
+      isMobileToolsOpen = canDrop && Boolean(open);
+      const headerToolbarWrap = document.getElementById('header-toolbar-wrap');
+      const btnMobileTools = document.getElementById('btn-mobile-tools');
+      const mobileToolsChevron = document.getElementById('mobile-tools-chevron');
+      if (headerToolbarWrap) {
+        headerToolbarWrap.classList.toggle('hidden', !isMobileToolsOpen);
+        headerToolbarWrap.classList.toggle('flex', isMobileToolsOpen);
+      }
+      if (btnMobileTools) {
+        btnMobileTools.setAttribute('aria-expanded', String(isMobileToolsOpen));
+        btnMobileTools.classList.toggle('border-sky-400/65', isMobileToolsOpen);
+        btnMobileTools.classList.toggle('border-slate-700/80', !isMobileToolsOpen);
+      }
+      if (mobileToolsChevron) {
+        mobileToolsChevron.style.transform = isMobileToolsOpen ? 'rotate(180deg)' : '';
+      }
+    }
+
     function bindUIEvents() {
       // 側欄展開/收合
-      const sidebar = document.getElementById('sidebar');
-      let sidebarOpen = window.innerWidth >= 768;
-      if (!sidebarOpen) sidebar.classList.add('-translate-x-[120%]');
+      syncSidebarToggleUI();
 
       document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
-        sidebarOpen = !sidebarOpen;
-        sidebar.classList.toggle('-translate-x-[120%]', !sidebarOpen);
+        setSidebarOpen(!sidebarOpen);
+        if (window.innerWidth < 768) setMobileToolsOpen(false);
       });
+
+      const btnCloseSidebar = document.getElementById('btn-close-sidebar');
+      if (btnCloseSidebar) {
+        btnCloseSidebar.addEventListener('click', () => setSidebarOpen(false));
+      }
+
+      // 頂部標題副標收合／展開（手機預設收合維持單列精簡）
+      const btnTitleCollapse = document.getElementById('btn-title-collapse');
+      const titleEls = document.querySelectorAll('.header-collapsible');
+      let isTitleCollapsed = window.innerWidth < 768;
+      const syncTitleCollapse = () => {
+        titleEls.forEach((el) => el.classList.toggle('hidden', isTitleCollapsed));
+        if (btnTitleCollapse) {
+          btnTitleCollapse.textContent = isTitleCollapsed ? '▾' : '▴';
+          btnTitleCollapse.setAttribute('aria-expanded', String(!isTitleCollapsed));
+        }
+        requestAnimationFrame(syncResponsiveOverlayBounds);
+      };
+      syncTitleCollapse();
+      if (btnTitleCollapse) {
+        btnTitleCollapse.addEventListener('click', () => {
+          isTitleCollapsed = !isTitleCollapsed;
+          syncTitleCollapse();
+        });
+      }
+
+      // 手機端「工具 ▾」下拉選單控制（含外部點擊與 Escape 關閉）
+      const btnMobileTools = document.getElementById('btn-mobile-tools');
+      const headerToolbarWrap = document.getElementById('header-toolbar-wrap');
+      if (btnMobileTools && headerToolbarWrap) {
+        btnMobileTools.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setMobileToolsOpen(!isMobileToolsOpen);
+        });
+        document.addEventListener('pointerdown', (e) => {
+          if (isMobileToolsOpen && !headerToolbarWrap.contains(e.target) && !btnMobileTools.contains(e.target)) {
+            setMobileToolsOpen(false);
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && isMobileToolsOpen) {
+            setMobileToolsOpen(false);
+            btnMobileTools.focus();
+          }
+        });
+      }
 
       // 日照拉桿與月份切換
       document.getElementById('sun-slider').addEventListener('input', (e) => {
@@ -2521,6 +2708,7 @@
           followBtn.textContent = '鏡頭跟隨';
         }
         flyCameraTo(new THREE.Vector3(0, 0, 2), new THREE.Vector3(0, 52, 72));
+        if (window.innerWidth < 768) setMobileToolsOpen(false);
       });
       document.getElementById('btn-view-top').addEventListener('click', () => {
         marchFollowCam = false;
@@ -2530,15 +2718,18 @@
           followBtn.textContent = '鏡頭跟隨';
         }
         flyCameraTo(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 114, 1.0));
+        if (window.innerWidth < 768) setMobileToolsOpen(false);
       });
       document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
         labelsVisible = !labelsVisible;
         e.currentTarget.textContent = labelsVisible ? '隱藏牌' : '顯示牌';
+        e.currentTarget.setAttribute('aria-pressed', String(labelsVisible));
         document.getElementById('labels-layer').style.display = labelsVisible ? 'block' : 'none';
       });
       document.getElementById('btn-toggle-aisles').addEventListener('click', (e) => {
         aislesVisible = !aislesVisible;
         e.currentTarget.textContent = aislesVisible ? '隱藏走道' : '顯示走道';
+        e.currentTarget.setAttribute('aria-pressed', String(aislesVisible));
         for (const obj of classObjects.values()) {
           if (obj.aisleMesh) obj.aisleMesh.visible = aislesVisible;
         }
@@ -4553,6 +4744,7 @@
         marchFollowCam = false;
         syncFollowBtn();
         flyCameraTo(new THREE.Vector3(0, 1.5, 34), new THREE.Vector3(0, 11, 16));
+        if (window.innerWidth < 768) setMobileToolsOpen(false);
       });
 
       // 展開/收合進場控制面板（右上角總開關）
@@ -4562,6 +4754,8 @@
         dock.classList.toggle('translate-y-[140%]', !marchDockVisible);
         dock.classList.toggle('opacity-0', !marchDockVisible);
         dock.classList.toggle('pointer-events-none', !marchDockVisible);
+        syncTopModeButtonsUI();
+        if (window.innerWidth < 768) setMobileToolsOpen(false);
         requestAnimationFrame(syncResponsiveOverlayBounds);
       });
 
@@ -4816,10 +5010,20 @@
 
     function syncResponsiveOverlayBounds() {
       const rootStyle = document.documentElement.style;
-      const topBar = document.getElementById('top-toolbar');
+      const topBar = document.getElementById('main-header');
       if (topBar) {
         const topRect = topBar.getBoundingClientRect();
         rootStyle.setProperty('--top-ui-bottom', `${Math.ceil(topRect.bottom + 8)}px`);
+      }
+      const titleCard = document.getElementById('header-title-card');
+      if (titleCard) {
+        const titleRect = titleCard.getBoundingClientRect();
+        rootStyle.setProperty('--left-ui-bottom', `${Math.ceil(titleRect.bottom + 8)}px`);
+      }
+      const rightArea = document.getElementById('header-right-area');
+      if (rightArea) {
+        const rightRect = rightArea.getBoundingClientRect();
+        rootStyle.setProperty('--right-ui-bottom', `${Math.ceil(rightRect.bottom + 8)}px`);
       }
 
       const dockIds = ['relay-dock', 'funrace-dock', 'march-dock'];
@@ -4840,15 +5044,25 @@
     function syncTopModeButtonsUI() {
       const frBtn = document.getElementById('btn-toggle-funrace');
       const rlBtn = document.getElementById('btn-toggle-relay');
+      const marchBtn = document.getElementById('btn-toggle-march-dock');
       const frActive = activeFunRaceGrade > 0 || funRacePanelOpen;
       const rlActive = activeRelayGrade > 0 || relayPanelOpen;
+      const marchActive = marchDockVisible && activeFunRaceGrade === 0 && activeRelayGrade === 0;
       if (frBtn) {
         frBtn.classList.toggle('ring-2', frActive);
         frBtn.classList.toggle('ring-emerald-300', frActive);
+        frBtn.setAttribute('aria-pressed', String(frActive));
       }
       if (rlBtn) {
         rlBtn.classList.toggle('ring-2', rlActive);
         rlBtn.classList.toggle('ring-sky-300', rlActive);
+        rlBtn.setAttribute('aria-pressed', String(rlActive));
+      }
+      if (marchBtn) {
+        marchBtn.classList.toggle('ring-2', marchActive);
+        marchBtn.classList.toggle('ring-violet-300', marchActive);
+        marchBtn.classList.toggle('opacity-65', !marchDockVisible);
+        marchBtn.setAttribute('aria-pressed', String(marchDockVisible));
       }
       const frDockOpenBtn = document.getElementById('btn-fr-open-panel');
       if (frDockOpenBtn) {
@@ -5764,6 +5978,10 @@
           relayPanelOpen = false;
           const rlPanel = document.getElementById('relay-panel');
           if (rlPanel) rlPanel.classList.add('hidden');
+          if (window.innerWidth < 768) {
+            setSidebarOpen(false);
+            setMobileToolsOpen(false);
+          }
         }
         syncBottomDocksVisibility();
       };
@@ -5791,6 +6009,7 @@
         } else {
           togglePanel(!funRacePanelOpen);
         }
+        if (window.innerWidth < 768) setMobileToolsOpen(false);
       });
       document.getElementById('btn-close-funrace').addEventListener('click', () => {
         togglePanel(false);
@@ -7811,6 +8030,10 @@
           funRacePanelOpen = false;
           const frPanel = document.getElementById('funrace-panel');
           if (frPanel) frPanel.classList.add('hidden');
+          if (window.innerWidth < 768) {
+            setSidebarOpen(false);
+            setMobileToolsOpen(false);
+          }
         }
         syncBottomDocksVisibility();
       };
@@ -7838,6 +8061,7 @@
         } else {
           togglePanel(!relayPanelOpen);
         }
+        if (window.innerWidth < 768) setMobileToolsOpen(false);
       });
       document.getElementById('btn-close-relay').addEventListener('click', () => {
         togglePanel(false);
@@ -8014,12 +8238,13 @@
         bindFunRaceUIEvents();
         bindFunRaceSimEvents();
         bindRelayUIEvents();
+        syncTopModeButtonsUI();
 
         // 監聽頂部工具列與底部控制列高度，確保手機端浮動面板絕不重疊
         syncResponsiveOverlayBounds();
         if (typeof ResizeObserver !== 'undefined') {
           const uiResizeObs = new ResizeObserver(() => syncResponsiveOverlayBounds());
-          ['top-toolbar', 'march-dock', 'funrace-dock', 'relay-dock'].forEach((elId) => {
+          ['main-header', 'header-title-card', 'header-right-area', 'march-dock', 'funrace-dock', 'relay-dock'].forEach((elId) => {
             const el = document.getElementById(elId);
             if (el) uiResizeObs.observe(el);
           });
@@ -8032,6 +8257,9 @@
           camera.aspect = window.innerWidth / window.innerHeight;
           camera.updateProjectionMatrix();
           renderer.setSize(window.innerWidth, window.innerHeight);
+          if (window.innerWidth >= 768 && isMobileToolsOpen) {
+            setMobileToolsOpen(false);
+          }
           syncResponsiveOverlayBounds();
         });
 
